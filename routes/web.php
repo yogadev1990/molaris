@@ -1,0 +1,49 @@
+<?php
+
+use App\Http\Controllers\AdminController;
+use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\StorefrontController;
+use App\Http\Controllers\XenditWebhookController;
+use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
+
+Route::get('/', [StorefrontController::class, 'home'])->name('home');
+Route::get('/shop', [StorefrontController::class, 'shop'])->name('shop');
+Route::get('/preorder', [StorefrontController::class, 'preorder'])->name('preorder');
+Route::get('/produk/{slug}', [StorefrontController::class, 'show'])->name('product.show');
+Route::post('/cart/add', [StorefrontController::class, 'addToCart'])->name('cart.add');
+Route::delete('/cart/{productId}', [StorefrontController::class, 'removeFromCart'])->name('cart.remove');
+
+Route::middleware('auth')->group(function () {
+    Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout.index');
+    Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
+    Route::get('/orders', [CheckoutController::class, 'myOrders'])->name('orders.index');
+});
+
+Route::get('/track', [CheckoutController::class, 'track'])->name('order.track');
+Route::get('/order/{invoice}', [CheckoutController::class, 'showOrder'])->name('order.show');
+Route::post('/webhooks/xendit', XenditWebhookController::class)->name('webhooks.xendit');
+
+Route::get('/dashboard', function () {
+    return Inertia::render('Dashboard');
+})->middleware(['auth', 'verified'])->name('dashboard');
+
+Route::middleware('auth')->group(function () {
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+});
+
+Route::middleware('admin')->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/', [AdminController::class, 'dashboard'])->name('dashboard');
+    Route::get('/orders', [AdminController::class, 'orders'])->name('orders');
+    Route::patch('/orders/{id}/status', [AdminController::class, 'updateOrderStatus'])->name('orders.status');
+    Route::get('/products', [AdminController::class, 'products'])->name('products');
+    Route::post('/products', [AdminController::class, 'storeProduct'])->name('products.store');
+    Route::patch('/products/{id}', [AdminController::class, 'updateProduct'])->name('products.update');
+    Route::get('/settings', [AdminController::class, 'settings'])->name('settings');
+    Route::patch('/settings', [AdminController::class, 'updateSettings'])->name('settings.update');
+});
+
+require __DIR__.'/auth.php';

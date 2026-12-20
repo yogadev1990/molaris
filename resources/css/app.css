@@ -1,0 +1,25 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+    body {
+        background-color: #060913;
+        color: #f1f5f9;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    h1, h2, h3, h4, .font-display {
+        font-family: 'Space Grotesk', sans-serif;
+    }
+}
+
+.molaris-starfield {
+    background-image:
+        radial-gradient(ellipse 80% 50% at 50% -10%, rgba(56, 189, 248, 0.14), transparent 65%),
+        radial-gradient(ellipse 50% 40% at 90% 20%, rgba(99, 102, 241, 0.12), transparent 60%),
+        radial-gradient(1.5px 1.5px at 15% 25%, rgba(255, 255, 255, 0.45), transparent),
+        radial-gradient(1px 1px at 42% 14%, rgba(56, 189, 248, 0.6), transparent),
+        radial-gradient(1.5px 1.5px at 72% 32%, rgba(255, 255, 255, 0.4), transparent),
+        radial-gradient(1px 1px at 88% 68%, rgba(129, 140, 248, 0.55), transparent);
+}

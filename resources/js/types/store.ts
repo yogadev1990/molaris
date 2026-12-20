@@ -1,0 +1,60 @@
+export interface StoreInfo {
+    nama: string;
+    slogan: string;
+    wasap: string;
+    email: string;
+    alamat: string;
+    instagram: string;
+    logo_url: string | null;
+    favicon_url?: string | null;
+}
+
+export interface ProductCardItem {
+    id: number;
+    kode_sku: string;
+    nama: string;
+    slug: string;
+    deskripsi: string;
+    harga: number;
+    hargacoret: number;
+    stok: number;
+    preorder: boolean;
+    pohari: number;
+    image_url: string | null;
+    semester: string;
+    sistem_pengadaan: 'po_jit' | 'preloved' | 'ready_stock' | 'contingent' | string;
+    sistem_pengadaan_label: string;
+    kondisi: string;
+    prioritas_kebutuhan: string;
+    status_stok: string;
+    estimasi_lead_time_hari: number;
+    tags: string[];
+}
+
+export interface CartItem {
+    id: number;
+    kode_sku: string;
+    nama: string;
+    slug: string;
+    harga: number;
+    image_url: string | null;
+    semester: string;
+    preorder: boolean;
+    qty: number;
+}
+
+export interface Paginated<T> {
+    data: T[];
+    current_page: number;
+    last_page: number;
+    total: number;
+    links: Array<{
+        url: string | null;
+        label: string;
+        active: boolean;
+    }>;
+}
+
+export function formatRupiah(amount: number): string {
+    return 'Rp ' + new Intl.NumberFormat('id-ID').format(amount);
+}

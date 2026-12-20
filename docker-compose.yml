@@ -1,0 +1,53 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: molaris-laravel
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      - APP_NAME=${APP_NAME:-Molaris}
+      - APP_ENV=${APP_ENV:-production}
+      - APP_URL=${APP_URL:-https://molaris.my.id}
+      - LEGACY_CDN_URL=${LEGACY_CDN_URL:-https://molaris.my.id}
+      - DB_CONNECTION=mysql
+      - DB_HOST=mysql
+      - DB_PORT=3306
+      - DB_DATABASE=toramdb
+      - DB_USERNAME=root
+      - DB_PASSWORD=root2005
+      - SESSION_DRIVER=file
+      - CACHE_STORE=file
+      - QUEUE_CONNECTION=${QUEUE_CONNECTION:-database}
+    networks:
+      - proxy-network
+
+  queue:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: molaris-laravel-queue
+    restart: unless-stopped
+    command: php artisan queue:work --sleep=3 --tries=3 --max-time=3600
+    env_file:
+      - .env
+    environment:
+      - APP_NAME=${APP_NAME:-Molaris}
+      - APP_ENV=${APP_ENV:-production}
+      - DB_CONNECTION=mysql
+      - DB_HOST=mysql
+      - DB_PORT=3306
+      - DB_DATABASE=toramdb
+      - DB_USERNAME=root
+      - DB_PASSWORD=root2005
+      - QUEUE_CONNECTION=${QUEUE_CONNECTION:-database}
+    depends_on:
+      - app
+    networks:
+      - proxy-network
+
+networks:
+  proxy-network:
+    external: true

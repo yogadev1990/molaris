@@ -1,0 +1,351 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Order;
+use App\Models\Payment;
+use App\Models\Product;
+use App\Models\ProductInventory;
+use App\Models\Setting;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class AdminController extends Controller
+{
+    public function dashboard(): Response
+    {
+        $totalRevenue = (int) Payment::where('status', 1)->sum('total');
+        $pendingOrders = Order::where('status', 0)->count();
+        $processingOrders = Order::where('status', 1)->count();
+        $totalProducts = Product::where('status', 1)->count();
+        $lowStockCount = Product::query()
+            ->join('blw_produk_inventory as inv', 'inv.idproduk', '=', 'blw_produk.id')
+            ->whereColumn('blw_produk.stok', '<=', 'inv.stok_minimum')
+            ->where('inv.stok_minimum', '>', 0)
+            ->count();
+
+        $recentOrders = Order::with('payment')
+            ->orderByDesc('id')
+            ->limit(8)
+            ->get()
+            ->map(fn (Order $o) => [
+                'id' => $o->id,
+                'orderid' => $o->orderid,
+                'invoice' => $o->payment?->invoice ?? $o->orderid,
+                'nama' => $o->dropship,
+                'no_wa' => $o->dropshipnomer,
+                'kurir_name' => $o->paket,
+                'total' => $o->payment?->total ?? 0,
+                'status' => $o->status,
+                'payment_status' => $o->payment?->status ?? 0,
+                'tgl' => $o->tgl,
+            ]);
+
+        return Inertia::render('Admin/Dashboard', [
+            'stats' => [
+                'total_revenue' => $totalRevenue,
+                'pending_orders' => $pendingOrders,
+                'processing_orders' => $processingOrders,
+                'total_products' => $totalProducts,
+                'low_stock' => $lowStockCount,
+            ],
+            'recentOrders' => $recentOrders,
+        ]);
+    }
+
+    public function orders(Request $request): Response
+    {
+        $status = $request->query('status', '');
+        $search = trim((string) $request->query('cari', ''));
+
+        $query = Order::with(['payment', 'items.product']);
+
+        if ($status !== '') {
+            $query->where('status', (int) $status);
+        }
+
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('orderid', 'like', "%{$search}%")
+                    ->orWhere('dropship', 'like', "%{$search}%")
+                    ->orWhere('dropshipnomer', 'like', "%{$search}%")
+                    ->orWhereHas('payment', fn ($p) => $p->where('invoice', 'like', "%{$search}%"));
+            });
+        }
+
+        $orders = $query->orderByDesc('id')->paginate(20)->withQueryString();
+        $orders->through(fn (Order $o) => [
+            'id' => $o->id,
+            'orderid' => $o->orderid,
+            'invoice' => $o->payment?->invoice ?? $o->orderid,
+            'nama' => $o->dropship,
+            'no_wa' => $o->dropshipnomer,
+            'catatan_lokasi' => $o->dropshipalamat,
+            'catatan' => $o->keterangan,
+            'kurir_name' => $o->paket,
+            'ongkir' => $o->ongkir,
+            'resi' => $o->resi,
+            'total' => $o->payment?->total ?? 0,
+            'status' => $o->status,
+            'payment_status' => $o->payment?->status ?? 0,
+            'tgl' => $o->tgl,
+            'items' => $o->items->map(fn ($it) => [
+                'nama' => $it->product?->nama ?? "Produk #{$it->idproduk}",
+                'jumlah' => $it->jumlah,
+                'harga' => $it->harga,
+            ])->values(),
+        ]);
+
+        return Inertia::render('Admin/Orders', [
+            'orders' => $orders,
+            'filters' => [
+                'status' => (string) $status,
+                'cari' => $search,
+            ],
+        ]);
+    }
+
+    public function updateOrderStatus(Request $request, int $id): RedirectResponse
+    {
+        $data = $request->validate([
+            'status' => ['required', 'integer', 'min:0', 'max:4'],
+            'resi' => ['nullable', 'string', 'max:200'],
+        ]);
+
+        $order = Order::with('payment')->findOrFail($id);
+        $now = now()->format('Y-m-d H:i:s');
+
+        $order->update([
+            'status' => $data['status'],
+            'resi' => $data['resi'] ?? $order->resi,
+            'kirim' => $data['status'] === 2 ? $now : $order->kirim,
+            'selesai' => $data['status'] === 3 ? $now : $order->selesai,
+            'tglupdate' => $now,
+        ]);
+
+        if ($order->payment) {
+            $payStatus = $data['status'] >= 1 && $data['status'] <= 3 ? 1 : ($data['status'] === 4 ? 3 : 0);
+            $order->payment->update([
+                'status' => $payStatus,
+                'tglupdate' => $now,
+            ]);
+        }
+
+        return back();
+    }
+
+    public function products(Request $request): Response
+    {
+        $search = trim((string) $request->query('cari', ''));
+        $semester = trim((string) $request->query('semester', ''));
+        $pengadaan = trim((string) $request->query('pengadaan', ''));
+
+        $query = Product::with('inventory');
+
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('nama', 'like', "%{$search}%")
+                    ->orWhere('kode', 'like', "%{$search}%");
+            });
+        }
+        if ($semester !== '') {
+            $query->whereHas('inventory', fn ($i) => $i->where('semester', $semester));
+        }
+        if ($pengadaan !== '') {
+            $query->whereHas('inventory', fn ($i) => $i->where('sistem_pengadaan', $pengadaan));
+        }
+
+        $products = $query->orderByDesc('id')->paginate(25)->withQueryString();
+        $products->through(fn (Product $p) => [
+            ...$p->toCardArray(config('app.legacy_cdn_url')),
+            'status' => $p->status,
+            'raw_tautan_gambar' => $p->inventory?->tautan_gambar ?? '',
+            'stok_minimum' => $p->inventory?->stok_minimum ?? 0,
+            'target_stok' => $p->inventory?->target_stok ?? 0,
+        ]);
+
+        return Inertia::render('Admin/Products', [
+            'products' => $products,
+            'filters' => [
+                'cari' => $search,
+                'semester' => $semester,
+                'pengadaan' => $pengadaan,
+            ],
+        ]);
+    }
+
+    public function storeProduct(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'kode_sku' => ['required', 'string', 'max:100'],
+            'nama' => ['required', 'string', 'max:160'],
+            'harga' => ['required', 'integer', 'min:0'],
+            'stok' => ['required', 'integer', 'min:0'],
+            'status' => ['required', 'integer', 'in:0,1'],
+            'semester' => ['nullable', 'string', 'max:50'],
+            'sistem_pengadaan' => ['required', 'in:po_jit,preloved,ready_stock,contingent'],
+            'kondisi' => ['required', 'string', 'max:30'],
+            'prioritas_kebutuhan' => ['nullable', 'string', 'max:50'],
+            'estimasi_lead_time_hari' => ['nullable', 'integer', 'min:0'],
+            'tautan_gambar' => ['nullable', 'string', 'max:1000'],
+            'tags' => ['nullable', 'string', 'max:500'],
+            'deskripsi' => ['nullable', 'string'],
+        ]);
+
+        $now = now()->format('Y-m-d H:i:s');
+        $leadTime = (int) ($data['estimasi_lead_time_hari'] ?? 0);
+        $isPo = ($data['sistem_pengadaan'] === 'po_jit' || $leadTime > 0) ? 1 : 0;
+
+        DB::transaction(function () use ($data, $now, $leadTime, $isPo) {
+            $id = DB::table('blw_produk')->insertGetId([
+                'tglbuat' => $now,
+                'tglupdate' => $now,
+                'digital' => 0,
+                'akses' => '',
+                'demo' => '',
+                'demoadmin' => '',
+                'nama' => $data['nama'],
+                'kode' => $data['kode_sku'],
+                'url' => Str::slug($data['nama']) . '-' . strtolower(Str::slug($data['kode_sku'])),
+                'deskripsi' => $data['deskripsi'] ?? '',
+                'idcat' => 1,
+                'berat' => 100,
+                'harga' => $data['harga'],
+                'hargacoret' => 0,
+                'hargareseller' => 0,
+                'hargaagen' => 0,
+                'hargaagensp' => 0,
+                'hargadistri' => 0,
+                'afiliasi' => 0,
+                'minorder' => 1,
+                'stok' => $data['stok'],
+                'gudang' => 0,
+                'variasi' => '',
+                'subvariasi' => '',
+                'status' => $data['status'],
+                'pohari' => $leadTime,
+                'preorder' => $isPo,
+            ]);
+
+            DB::table('blw_produk_inventory')->insert([
+                'idproduk' => $id,
+                'kode_sku' => $data['kode_sku'],
+                'semester' => $data['semester'] ?? '',
+                'sistem_pengadaan' => $data['sistem_pengadaan'],
+                'kondisi' => $data['kondisi'],
+                'tags' => $data['tags'] ?? '',
+                'tautan_gambar' => $data['tautan_gambar'] ?? '',
+                'prioritas_kebutuhan' => $data['prioritas_kebutuhan'] ?? 'Perlu',
+                'status_stok' => $isPo && $data['stok'] <= 0 ? 'Preorder' : ($data['stok'] > 0 ? 'Aman' : 'Habis'),
+                'estimasi_lead_time_hari' => $leadTime,
+                'stok_minimum' => 0,
+                'target_stok' => 0,
+                'harga_beli' => 0,
+                'margin_keuntungan' => 0,
+            ]);
+        });
+
+        return back();
+    }
+
+    public function updateProduct(Request $request, int $id): RedirectResponse
+    {
+        $data = $request->validate([
+            'nama' => ['required', 'string', 'max:160'],
+            'harga' => ['required', 'integer', 'min:0'],
+            'stok' => ['required', 'integer', 'min:0'],
+            'status' => ['required', 'integer', 'in:0,1'],
+            'semester' => ['nullable', 'string', 'max:50'],
+            'sistem_pengadaan' => ['required', 'in:po_jit,preloved,ready_stock,contingent'],
+            'kondisi' => ['required', 'string', 'max:30'],
+            'prioritas_kebutuhan' => ['nullable', 'string', 'max:50'],
+            'estimasi_lead_time_hari' => ['nullable', 'integer', 'min:0'],
+            'tautan_gambar' => ['nullable', 'string', 'max:1000'],
+            'tags' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $now = now()->format('Y-m-d H:i:s');
+        $leadTime = (int) ($data['estimasi_lead_time_hari'] ?? 0);
+        $isPo = ($data['sistem_pengadaan'] === 'po_jit' || $leadTime > 0) ? 1 : 0;
+
+        DB::transaction(function () use ($id, $data, $now, $leadTime, $isPo) {
+            DB::table('blw_produk')->where('id', $id)->update([
+                'nama' => $data['nama'],
+                'harga' => $data['harga'],
+                'stok' => $data['stok'],
+                'status' => $data['status'],
+                'pohari' => $leadTime,
+                'preorder' => $isPo,
+                'tglupdate' => $now,
+            ]);
+
+            DB::table('blw_produk_inventory')->where('idproduk', $id)->update([
+                'semester' => $data['semester'] ?? '',
+                'sistem_pengadaan' => $data['sistem_pengadaan'],
+                'kondisi' => $data['kondisi'],
+                'prioritas_kebutuhan' => $data['prioritas_kebutuhan'] ?? 'Perlu',
+                'estimasi_lead_time_hari' => $leadTime,
+                'tautan_gambar' => $data['tautan_gambar'] ?? '',
+                'tags' => $data['tags'] ?? '',
+            ]);
+        });
+
+        return back();
+    }
+
+    public function settings(): Response
+    {
+        return Inertia::render('Admin/Settings', [
+            'settings' => Setting::storeInfo(),
+        ]);
+    }
+
+    public function updateSettings(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'nama' => ['required', 'string', 'max:120'],
+            'slogan' => ['required', 'string', 'max:255'],
+            'wasap' => ['nullable', 'string', 'max:40'],
+            'email' => ['nullable', 'email', 'max:120'],
+            'alamat' => ['nullable', 'string', 'max:255'],
+            'instagram' => ['nullable', 'string', 'max:120'],
+            'logo' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp,svg', 'max:2048'],
+            'favicon' => ['nullable', 'image', 'mimes:png,ico,webp', 'max:1024'],
+        ]);
+
+        $now = now()->format('Y-m-d H:i:s');
+        $textFields = ['nama', 'slogan', 'wasap', 'email', 'alamat', 'instagram'];
+
+        foreach ($textFields as $field) {
+            DB::table('blw_setting')->updateOrInsert(
+                ['field' => $field],
+                ['value' => (string) ($data[$field] ?? ''), 'tgl' => $now]
+            );
+        }
+
+        $uploadDir = public_path('uploads/brand');
+        if (! is_dir($uploadDir)) {
+            mkdir($uploadDir, 0755, true);
+        }
+
+        foreach (['logo', 'favicon'] as $imageField) {
+            if ($request->hasFile($imageField)) {
+                $file = $request->file($imageField);
+                $ext = $file->getClientOriginalExtension() ?: 'png';
+                $filename = "{$imageField}-" . time() . ".{$ext}";
+                $file->move($uploadDir, $filename);
+
+                DB::table('blw_setting')->updateOrInsert(
+                    ['field' => $imageField],
+                    ['value' => "/uploads/brand/{$filename}", 'tgl' => $now]
+                );
+            }
+        }
+
+        return back();
+    }
+}

@@ -1,0 +1,148 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Product;
+use App\Models\ProductInventory;
+use App\Models\Setting;
+use App\Services\CartService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class StorefrontController extends Controller
+{
+    private function sharedProps(): array
+    {
+        $cart = app(CartService::class)->getItems();
+        $cartCount = array_sum(array_column($cart, 'qty'));
+
+        return [
+            'store' => Setting::storeInfo(),
+            'cartCount' => (int) $cartCount,
+            'cartItems' => $cart,
+        ];
+    }
+
+    public function home(): Response
+    {
+        $featured = Product::with('inventory')
+            ->where('status', 1)
+            ->orderByDesc('id')
+            ->limit(12)
+            ->get()
+            ->map(fn (Product $p) => $p->toCardArray(config('app.legacy_cdn_url')));
+
+        $totalProducts = Product::where('status', 1)->count();
+        $semesters = ProductInventory::query()
+            ->select('semester')
+            ->where('semester', '!=', '')
+            ->distinct()
+            ->orderBy('semester')
+            ->pluck('semester')
+            ->values();
+
+        return Inertia::render('Home', [
+            ...$this->sharedProps(),
+            'featured' => $featured,
+            'totalProducts' => $totalProducts,
+            'semesters' => $semesters,
+        ]);
+    }
+
+    public function shop(Request $request): Response
+    {
+        $search = trim((string) $request->query('cari', ''));
+        $semester = trim((string) $request->query('semester', ''));
+        $procurement = trim((string) $request->query('pengadaan', ''));
+        $priority = trim((string) $request->query('prioritas', ''));
+
+        $query = Product::with('inventory')->where('status', 1);
+
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('nama', 'like', "%{$search}%")
+                    ->orWhere('kode', 'like', "%{$search}%")
+                    ->orWhere('deskripsi', 'like', "%{$search}%")
+                    ->orWhereHas('inventory', fn ($inv) => $inv->where('tags', 'like', "%{$search}%"));
+            });
+        }
+
+        if ($semester !== '') {
+            $query->whereHas('inventory', fn ($inv) => $inv->where('semester', $semester));
+        }
+
+        if ($procurement !== '') {
+            $query->whereHas('inventory', fn ($inv) => $inv->where('sistem_pengadaan', $procurement));
+        }
+
+        if ($priority !== '') {
+            $query->whereHas('inventory', fn ($inv) => $inv->where('prioritas_kebutuhan', $priority));
+        }
+
+        $paginated = $query->orderByDesc('id')->paginate(16)->withQueryString();
+        $paginated->through(fn (Product $p) => $p->toCardArray(config('app.legacy_cdn_url')));
+
+        return Inertia::render('Shop', [
+            ...$this->sharedProps(),
+            'products' => $paginated,
+            'filters' => [
+                'cari' => $search,
+                'semester' => $semester,
+                'pengadaan' => $procurement,
+                'prioritas' => $priority,
+            ],
+        ]);
+    }
+
+    public function preorder(Request $request): Response
+    {
+        $request->merge(['pengadaan' => 'po_jit']);
+        return $this->shop($request);
+    }
+
+    public function show(string $slug): Response
+    {
+        $product = Product::with('inventory')
+            ->where('url', $slug)
+            ->orWhere('kode', $slug)
+            ->firstOrFail();
+
+        $related = Product::with('inventory')
+            ->where('status', 1)
+            ->where('id', '!=', $product->id)
+            ->when($product->inventory?->semester, function ($q, $sem) {
+                $q->whereHas('inventory', fn ($inv) => $inv->where('semester', $sem));
+            })
+            ->limit(4)
+            ->get()
+            ->map(fn (Product $p) => $p->toCardArray(config('app.legacy_cdn_url')));
+
+        return Inertia::render('ProductDetail', [
+            ...$this->sharedProps(),
+            'product' => $product->toCardArray(config('app.legacy_cdn_url')),
+            'related' => $related,
+        ]);
+    }
+
+    public function addToCart(Request $request, CartService $cartService): RedirectResponse
+    {
+        $data = $request->validate([
+            'product_id' => ['required', 'integer'],
+            'qty' => ['integer', 'min:1', 'max:99'],
+        ]);
+
+        $product = Product::findOrFail($data['product_id']);
+        $cartService->addItem($product->id, $data['qty'] ?? 1);
+
+        return back();
+    }
+
+    public function removeFromCart(int $productId, CartService $cartService): RedirectResponse
+    {
+        $cartService->removeItem($productId);
+
+        return back();
+    }
+}
