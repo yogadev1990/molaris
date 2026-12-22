@@ -401,7 +401,9 @@ export default function Recap({ filters, summary, supplierRows, distributionRows
                     <p className="mt-1 font-display text-2xl font-bold text-emerald-400">
                         {formatRupiah(summary.total_omzet)}
                     </p>
-                    <p className="text-xs text-slate-500">Periode {filters.dari} – {filters.sampai}</p>
+                    <p className="text-xs text-sky-300">
+                        Est. Laba Kotor: {formatRupiah(summary.total_omzet - summary.total_modal)}
+                    </p>
                 </Card>
             </div>
 
@@ -462,10 +464,15 @@ export default function Recap({ filters, summary, supplierRows, distributionRows
                         <Download className="h-3.5 w-3.5" />
                         Download CSV Distribusi
                     </a>
-                    <Button size="sm" variant="secondary" onClick={() => window.print()}>
+                    <a
+                        href={`/admin/recap/pdf-distributor?${exportQuery}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/15 px-3.5 py-2 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/25"
+                    >
                         <Printer className="h-3.5 w-3.5" />
-                        Cetak / Save PDF
-                    </Button>
+                        Cetak / PDF Distributor
+                    </a>
                 </div>
             </div>
 

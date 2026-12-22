@@ -250,7 +250,7 @@ export default function Home({
                                 <Repeat className="h-5 w-5" />
                             </div>
                             <h3 className="font-display text-base font-bold text-white group-hover:text-indigo-300">
-                                Titip Jual Preloved FKG
+                                Titip Jual Preloved KG
                             </h3>
                             <p className="mt-1 text-xs leading-relaxed text-slate-400">
                                 Alat praktikum bekas masih layak pakai? Titip jual atau cari unit preloved hemat.

@@ -11,6 +11,7 @@ use App\Services\ImageService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -29,6 +30,33 @@ class AdminController extends Controller
             ->join('blw_produk_inventory as inv', 'inv.idproduk', '=', 'blw_produk.id')
             ->whereColumn('blw_produk.stok', '<=', 'inv.stok_minimum')
             ->where('inv.stok_minimum', '>', 0)
+            ->count();
+
+        $thisMonthRevenue = (int) Payment::where('status', 1)
+            ->where('tgl', '>=', now()->startOfMonth()->format('Y-m-d 00:00:00'))
+            ->sum('total');
+
+        $paidItemsAgg = DB::table('blw_transaksiproduk as tp')
+            ->join('blw_transaksi as t', 't.id', '=', 'tp.idtransaksi')
+            ->leftJoin('blw_pembayaran as p', 'p.id', '=', 't.idbayar')
+            ->leftJoin('blw_produk_inventory as inv', 'inv.idproduk', '=', 'tp.idproduk')
+            ->where(function ($q) {
+                $q->where('p.status', 1)->orWhereIn('t.status', [1, 2, 3]);
+            })
+            ->selectRaw('COALESCE(SUM(tp.jumlah * tp.harga), 0) as item_revenue, COALESCE(SUM(tp.jumlah * COALESCE(inv.harga_beli, 0)), 0) as total_cost')
+            ->first();
+
+        $itemRevenue = (int) ($paidItemsAgg->item_revenue ?? 0);
+        $totalCost = (float) ($paidItemsAgg->total_cost ?? 0);
+        $grossProfit = $itemRevenue - $totalCost;
+        $marginPercent = $itemRevenue > 0 ? round(($grossProfit / $itemRevenue) * 100, 1) : 0;
+
+        $poActiveOrders = Order::where('po', 1)->where('status', 1)->count();
+        $missingCostCount = Product::where('status', 1)
+            ->where(function ($q) {
+                $q->whereDoesntHave('inventory')
+                    ->orWhereHas('inventory', fn ($i) => $i->where('harga_beli', '<=', 0));
+            })
             ->count();
 
         $recentOrders = Order::with('payment')
@@ -51,10 +79,16 @@ class AdminController extends Controller
         return Inertia::render('Admin/Dashboard', [
             'stats' => [
                 'total_revenue' => $totalRevenue,
+                'this_month_revenue' => $thisMonthRevenue,
+                'total_cost' => $totalCost,
+                'gross_profit' => $grossProfit,
+                'margin_percent' => $marginPercent,
                 'pending_orders' => $pendingOrders,
                 'processing_orders' => $processingOrders,
+                'po_active_orders' => $poActiveOrders,
                 'total_products' => $totalProducts,
                 'low_stock' => $lowStockCount,
+                'missing_cost_count' => $missingCostCount,
             ],
             'recentOrders' => $recentOrders,
         ]);
@@ -369,6 +403,7 @@ class AdminController extends Controller
             'kode_sku' => ['required', 'string', 'max:100'],
             'nama' => ['required', 'string', 'max:160'],
             'harga' => ['required', 'integer', 'min:0'],
+            'harga_beli' => ['nullable', 'numeric', 'min:0'],
             'stok' => ['required', 'integer', 'min:0'],
             'status' => ['required', 'integer', 'in:0,1'],
             'semester' => ['nullable', 'string', 'max:50'],
@@ -448,8 +483,10 @@ class AdminController extends Controller
                 'estimasi_lead_time_hari' => $leadTime,
                 'stok_minimum' => 0,
                 'target_stok' => 0,
-                'harga_beli' => 0,
-                'margin_keuntungan' => 0,
+                'harga_beli' => max(0, (float) ($data['harga_beli'] ?? 0)),
+                'margin_keuntungan' => ($data['harga'] > 0 && ($data['harga_beli'] ?? 0) > 0)
+                    ? round((($data['harga'] - (float) $data['harga_beli']) / $data['harga']) * 100, 2)
+                    : 0,
             ]);
         });
 
@@ -461,6 +498,7 @@ class AdminController extends Controller
         $data = $request->validate([
             'nama' => ['required', 'string', 'max:160'],
             'harga' => ['required', 'integer', 'min:0'],
+            'harga_beli' => ['nullable', 'numeric', 'min:0'],
             'stok' => ['required', 'integer', 'min:0'],
             'status' => ['required', 'integer', 'in:0,1'],
             'semester' => ['nullable', 'string', 'max:50'],
@@ -513,6 +551,10 @@ class AdminController extends Controller
                 'prioritas_kebutuhan' => $data['prioritas_kebutuhan'] ?? 'Perlu',
                 'estimasi_lead_time_hari' => $leadTime,
                 'tautan_gambar' => $imageUrl,
+                'harga_beli' => max(0, (float) ($data['harga_beli'] ?? 0)),
+                'margin_keuntungan' => ($data['harga'] > 0 && ($data['harga_beli'] ?? 0) > 0)
+                    ? round((($data['harga'] - (float) $data['harga_beli']) / $data['harga']) * 100, 2)
+                    : 0,
                 'tags' => $data['tags'] ?? '',
             ]);
         });
@@ -575,21 +617,16 @@ class AdminController extends Controller
             );
         }
 
-        $uploadDir = public_path('uploads/brand');
-        if (! is_dir($uploadDir)) {
-            mkdir($uploadDir, 0755, true);
-        }
-
         foreach (['logo', 'favicon'] as $imageField) {
             if ($request->hasFile($imageField)) {
                 $file = $request->file($imageField);
                 $ext = $file->getClientOriginalExtension() ?: 'png';
                 $filename = "{$imageField}-" . time() . ".{$ext}";
-                $file->move($uploadDir, $filename);
+                Storage::disk('public')->putFileAs('brand', $file, $filename);
 
                 DB::table('blw_setting')->updateOrInsert(
                     ['field' => $imageField],
-                    ['value' => "/uploads/brand/{$filename}", 'tgl' => $now]
+                    ['value' => "/storage/brand/{$filename}", 'tgl' => $now]
                 );
             }
         }
@@ -634,19 +671,14 @@ class AdminController extends Controller
         }
 
         if ($request->hasFile('meta_image')) {
-            $uploadDir = public_path('uploads/brand');
-            if (! is_dir($uploadDir)) {
-                mkdir($uploadDir, 0755, true);
-            }
-
             $file = $request->file('meta_image');
             $ext = $file->getClientOriginalExtension() ?: 'png';
             $filename = 'og-thumbnail-' . time() . ".{$ext}";
-            $file->move($uploadDir, $filename);
+            Storage::disk('public')->putFileAs('brand', $file, $filename);
 
             DB::table('blw_setting')->updateOrInsert(
                 ['field' => 'meta_image'],
-                ['value' => "/uploads/brand/{$filename}", 'tgl' => $now]
+                ['value' => "/storage/brand/{$filename}", 'tgl' => $now]
             );
         }
 

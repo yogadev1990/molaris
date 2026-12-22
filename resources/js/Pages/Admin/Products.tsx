@@ -9,6 +9,7 @@ import { formatRupiah, Paginated, ProductCardItem } from '@/types/store';
 
 interface AdminProduct extends ProductCardItem {
     status: number;
+    harga_beli?: number;
     raw_tautan_gambar: string;
 }
 
@@ -54,6 +55,7 @@ export default function Products({ products, filters }: Props) {
         kode_sku: string;
         nama: string;
         harga: number;
+        harga_beli: number;
         stok: number;
         status: number;
         semester: string;
@@ -71,6 +73,7 @@ export default function Products({ products, filters }: Props) {
         kode_sku: '',
         nama: '',
         harga: 0,
+        harga_beli: 0,
         stok: 0,
         status: 1,
         semester: 'SEMESTER 1',
@@ -99,6 +102,7 @@ export default function Products({ products, filters }: Props) {
             kode_sku: p.kode_sku,
             nama: p.nama,
             harga: p.harga,
+            harga_beli: p.harga_beli ?? 0,
             stok: p.stok,
             status: p.status,
             semester: p.semester || 'SEMESTER 1',
@@ -258,8 +262,13 @@ export default function Products({ products, filters }: Props) {
                                             {p.sistem_pengadaan_label}
                                         </Badge>
                                     </td>
-                                    <td className="py-3 pr-4 font-semibold text-sky-400">
-                                        {formatRupiah(p.harga)}
+                                    <td className="py-3 pr-4">
+                                        <div className="font-semibold text-sky-400">
+                                            {formatRupiah(p.harga)}
+                                        </div>
+                                        <div className="text-[11px] text-slate-400">
+                                            Modal: {formatRupiah(p.harga_beli ?? 0)}
+                                        </div>
                                     </td>
                                     <td className="py-3 pr-4 text-slate-200">{p.stok}</td>
                                     <td className="py-3 pr-4">
@@ -360,7 +369,7 @@ export default function Products({ products, filters }: Props) {
                                 />
                             </div>
 
-                            <div className="grid gap-4 sm:grid-cols-3">
+                            <div className="grid gap-4 sm:grid-cols-2">
                                 <div>
                                     <label className="mb-1 block text-xs font-semibold text-slate-300">
                                         Harga Jual (Rp)
@@ -374,6 +383,29 @@ export default function Products({ products, filters }: Props) {
                                         className="w-full rounded-xl border border-slate-700 bg-[#060913] px-3 py-2 text-sm text-white"
                                     />
                                 </div>
+                                <div>
+                                    <label className="mb-1 block text-xs font-semibold text-slate-300">
+                                        Harga Modal / Beli Supplier (Rp)
+                                    </label>
+                                    <input
+                                        type="number"
+                                        min={0}
+                                        value={data.harga_beli}
+                                        onChange={(e) =>
+                                            setData('harga_beli', Number(e.target.value))
+                                        }
+                                        className="w-full rounded-xl border border-slate-700 bg-[#060913] px-3 py-2 text-sm text-white"
+                                    />
+                                    <p className="mt-1 text-[11px] text-emerald-400">
+                                        Margin: {formatRupiah(Math.max(0, data.harga - data.harga_beli))}{' '}
+                                        ({data.harga > 0 && data.harga_beli > 0
+                                            ? `${Math.round(((data.harga - data.harga_beli) / data.harga) * 100)}%`
+                                            : '0%'})
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div className="grid gap-4 sm:grid-cols-2">
                                 <div>
                                     <label className="mb-1 block text-xs font-semibold text-slate-300">
                                         Stok

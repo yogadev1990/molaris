@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Order;
 use App\Models\ProductInventory;
+use App\Models\Setting;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -86,6 +88,8 @@ class AdminRecapController extends Controller
                         'product_id' => (int) $item->idproduk,
                         'kode' => $product?->kode ?? '-',
                         'nama' => $product?->nama ?? "Produk #{$item->idproduk}",
+                        'merek' => trim((string) ($inv?->merek ?? '')),
+                        'spesifikasi' => trim((string) ($inv?->spesifikasi ?? '')),
                         'sistem_pengadaan' => $itemProcurement,
                         'sistem_pengadaan_label' => ProductInventory::labelFor($itemProcurement),
                         'lead_time_hari' => (int) ($inv?->estimasi_lead_time_hari ?? $product?->pohari ?? 0),
@@ -340,5 +344,23 @@ class AdminRecapController extends Controller
         });
 
         return back();
+    }
+
+    public function pdfDistributor(Request $request): View
+    {
+        $recap = $this->buildRecapData($request);
+
+        return view('reports.distributor-po', [
+            'store' => Setting::storeInfo(),
+            'filters' => $recap['filters'],
+            'batch' => trim((string) $request->query('batch', '')),
+            'supplierRows' => $recap['supplierRows'],
+            'totalOrders' => $recap['distributionRows']->count(),
+            'totalQty' => (int) $recap['supplierRows']->sum('total_qty'),
+            'totalModal' => (float) $recap['supplierRows']->sum('subtotal_beli'),
+            'totalJual' => (int) $recap['supplierRows']->sum('subtotal_jual'),
+            'generatedAt' => now()->format('d M Y, H:i') . ' WIB',
+            'docNumber' => 'PO-MOLARIS-' . now()->format('Ymd-His'),
+        ]);
     }
 }

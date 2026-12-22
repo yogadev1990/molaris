@@ -46,7 +46,7 @@ COPY . .
 COPY --from=assets /app/public/build ./public/build
 
 RUN composer install --no-dev --optimize-autoloader --no-interaction \
-    && mkdir -p storage/app/public/products \
+    && mkdir -p storage/app/public/products storage/app/public/brand \
     && php artisan storage:link \
     && chown -R www-data:www-data storage bootstrap/cache
 

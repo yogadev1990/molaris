@@ -48,6 +48,7 @@ Route::middleware('admin')->prefix('admin')->name('admin.')->group(function () {
     Route::get('/recap', [AdminRecapController::class, 'index'])->name('recap');
     Route::get('/recap/export-supplier', [AdminRecapController::class, 'exportSupplier'])->name('recap.export-supplier');
     Route::get('/recap/export-distribution', [AdminRecapController::class, 'exportDistribution'])->name('recap.export-distribution');
+    Route::get('/recap/pdf-distributor', [AdminRecapController::class, 'pdfDistributor'])->name('recap.pdf-distributor');
     Route::post('/recap/bulk-status', [AdminRecapController::class, 'bulkUpdateStatus'])->name('recap.bulk-status');
     Route::get('/products', [AdminController::class, 'products'])->name('products');
     Route::get('/products/export-csv', [AdminController::class, 'exportProductsCsv'])->name('products.export-csv');
