@@ -30,7 +30,7 @@ class CheckoutController extends Controller
             ],
             [
                 'code' => 'janjian_kampus',
-                'name' => 'Janjian di Kampus (FKG)',
+                'name' => 'Janjian di Kampus (KG Indralaya)',
                 'description' => 'Gratis ongkir — COD / serah terima di area kampus sesuai jadwal.',
                 'ongkir' => 0,
             ],

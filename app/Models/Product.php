@@ -12,6 +12,8 @@ class Product extends Model
 
     public $timestamps = false;
 
+    protected $guarded = ['id'];
+
     protected $casts = [
         'harga' => 'integer',
         'hargacoret' => 'integer',

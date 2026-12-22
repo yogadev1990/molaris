@@ -175,7 +175,7 @@ export default function Checkout({
                                         {data.kurir === 'gojek'
                                             ? 'Alamat Lengkap Pengiriman Gojek'
                                             : data.kurir === 'janjian_kampus'
-                                            ? 'Lokasi & Jam Janjian di Kampus (mis. Depan Lab Skill FKG, 13.00)'
+                                            ? 'Lokasi & Jam Janjian di Kampus (mis. Gedung KG Indralaya, 13.00)'
                                             : 'Estimasi Jam Ambil ke Kos'}
                                     </label>
                                     <textarea

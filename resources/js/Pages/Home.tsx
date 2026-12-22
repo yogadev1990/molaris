@@ -37,16 +37,16 @@ export default function Home({
                             {store.nama} &bull; Dental Supply &amp; Skill Lab
                         </Badge>
                         <h1 className="font-display text-3xl font-bold leading-tight text-white sm:text-5xl">
-                            Navigasi Presisi{' '}
+                            Penyedia{' '}
                             <span className="bg-gradient-to-r from-sky-400 to-indigo-400 bg-clip-text text-transparent">
                                 Alat Praktikum
                             </span>{' '}
                             Kedokteran Gigi
                         </h1>
                         <p className="mt-4 max-w-2xl text-base leading-relaxed text-slate-400">
-                            Dari Pre-Order Just-in-Time hingga Ready Stock per semester &mdash;
-                            semua kebutuhan alat &amp; bahan praktikum mahasiswa kedokteran gigi
-                            tersusun rapi dalam satu orbit.
+                            Terbaik di Palembang. 
+                            Semua kebutuhan alat &amp; bahan praktikum mahasiswa kedokteran gigi
+                            tersusun rapi dalam satu tempat. Bebas pusing, liburan aman!
                         </p>
 
                         <div className="mt-6 flex flex-wrap gap-2.5">
@@ -76,7 +76,7 @@ export default function Home({
                         <Card className="p-6">
                             <div className="mb-4 flex items-center justify-between">
                                 <span className="text-xs font-bold uppercase tracking-widest text-sky-400">
-                                    Status Orbit Katalog
+                                    Stok Toko
                                 </span>
                                 <Badge variant="success">Aktif</Badge>
                             </div>

@@ -8,6 +8,8 @@ class ProductInventory extends Model
 {
     protected $table = 'blw_produk_inventory';
 
+    protected $guarded = ['id'];
+
     public const CREATED_AT = 'created_at';
     public const UPDATED_AT = 'updated_at';
 
