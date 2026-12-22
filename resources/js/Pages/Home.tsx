@@ -224,7 +224,7 @@ export default function Home({
                     <a
                         href={
                             normalizeWhatsappNumber(store.wasap)
-                                ? `https://wa.me/${normalizeWhatsappNumber(store.wasap)}?text=${encodeURIComponent(`Halo ${store.nama}, saya ingin koordinasi PO Kolektif Angkatan / Komting.`)}`
+                                ? `https://wa.me/${normalizeWhatsappNumber(store.wasap)}?text=${encodeURIComponent(`Halo ${store.nama}, saya ingin koordinasi PO Kolektif Angkatan.`)}`
                                 : '/paket-semester'
                         }
                         target={normalizeWhatsappNumber(store.wasap) ? '_blank' : undefined}
@@ -239,7 +239,7 @@ export default function Home({
                                 PO Kolektif Angkatan
                             </h3>
                             <p className="mt-1 text-xs leading-relaxed text-slate-400">
-                                Koordinasi 1 batch untuk 1 kelas/komting? Hubungi admin untuk rekap &amp; harga kolektif.
+                                Koordinasi pembelian untuk 1 kelas/Angkatan? Hubungi admin untuk penawaran khusus.
                             </p>
                         </Card>
                     </a>
