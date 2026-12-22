@@ -7,6 +7,13 @@ export interface StoreInfo {
     instagram: string;
     logo_url: string | null;
     favicon_url?: string | null;
+    meta_title?: string;
+    meta_description?: string;
+    meta_keywords?: string;
+    meta_robots?: string;
+    meta_theme_color?: string;
+    twitter_card?: string;
+    meta_image_url?: string | null;
 }
 
 export interface ProductCardItem {

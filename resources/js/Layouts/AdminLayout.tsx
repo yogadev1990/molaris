@@ -5,6 +5,7 @@ import {
     Package,
     ShoppingBag,
     Settings,
+    Globe,
     ExternalLink,
     LogOut,
 } from 'lucide-react';
@@ -19,6 +20,7 @@ const NAV_ITEMS = [
     { href: '/admin', label: 'Overview', icon: LayoutDashboard },
     { href: '/admin/orders', label: 'Pesanan', icon: ShoppingBag },
     { href: '/admin/products', label: 'Produk & Stok', icon: Package },
+    { href: '/admin/seo', label: 'Meta & SEO', icon: Globe },
     { href: '/admin/settings', label: 'Pengaturan', icon: Settings },
 ];
 

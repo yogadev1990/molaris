@@ -11,6 +11,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -344,6 +345,62 @@ class AdminController extends Controller
                     ['value' => "/uploads/brand/{$filename}", 'tgl' => $now]
                 );
             }
+        }
+
+        return back();
+    }
+
+    public function seoSettings(): Response
+    {
+        return Inertia::render('Admin/SeoSettings', [
+            'settings' => Setting::storeInfo(),
+        ]);
+    }
+
+    public function updateSeoSettings(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'meta_title' => ['required', 'string', 'max:160'],
+            'meta_description' => ['required', 'string', 'max:320'],
+            'meta_keywords' => ['nullable', 'string', 'max:500'],
+            'meta_robots' => ['required', Rule::in(['index, follow', 'noindex, nofollow', 'index, nofollow', 'noindex, follow'])],
+            'meta_theme_color' => ['required', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'twitter_card' => ['required', 'in:summary,summary_large_image'],
+            'meta_image' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:4096'],
+        ]);
+
+        $now = now()->format('Y-m-d H:i:s');
+        $textFields = [
+            'meta_title',
+            'meta_description',
+            'meta_keywords',
+            'meta_robots',
+            'meta_theme_color',
+            'twitter_card',
+        ];
+
+        foreach ($textFields as $field) {
+            DB::table('blw_setting')->updateOrInsert(
+                ['field' => $field],
+                ['value' => (string) ($data[$field] ?? ''), 'tgl' => $now]
+            );
+        }
+
+        if ($request->hasFile('meta_image')) {
+            $uploadDir = public_path('uploads/brand');
+            if (! is_dir($uploadDir)) {
+                mkdir($uploadDir, 0755, true);
+            }
+
+            $file = $request->file('meta_image');
+            $ext = $file->getClientOriginalExtension() ?: 'png';
+            $filename = 'og-thumbnail-' . time() . ".{$ext}";
+            $file->move($uploadDir, $filename);
+
+            DB::table('blw_setting')->updateOrInsert(
+                ['field' => 'meta_image'],
+                ['value' => "/uploads/brand/{$filename}", 'tgl' => $now]
+            );
         }
 
         return back();

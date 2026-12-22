@@ -41,6 +41,13 @@ class Setting extends Model
             'instagram' => $rows['instagram'] ?? '',
             'logo_url' => self::resolveBrandAssetUrl($rows['logo'] ?? ''),
             'favicon_url' => self::resolveBrandAssetUrl($rows['favicon'] ?? ''),
+            'meta_title' => $rows['meta_title'] ?? (($rows['nama'] ?? 'Molaris') . ' — ' . ($rows['slogan'] ?? 'Dental Supply & Praktikum Kedokteran Gigi')),
+            'meta_description' => $rows['meta_description'] ?? ($rows['slogan'] ?? 'Dental Supply & Praktikum Kedokteran Gigi'),
+            'meta_keywords' => $rows['meta_keywords'] ?? 'dental supply, kedokteran gigi, alat praktikum fkg, molaris',
+            'meta_robots' => $rows['meta_robots'] ?? 'index, follow',
+            'meta_theme_color' => $rows['meta_theme_color'] ?? '#060913',
+            'twitter_card' => $rows['twitter_card'] ?? 'summary_large_image',
+            'meta_image_url' => self::resolveBrandAssetUrl($rows['meta_image'] ?? ''),
         ];
     }
 }

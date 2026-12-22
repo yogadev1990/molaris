@@ -44,6 +44,8 @@ Route::middleware('admin')->prefix('admin')->name('admin.')->group(function () {
     Route::patch('/products/{id}', [AdminController::class, 'updateProduct'])->name('products.update');
     Route::get('/settings', [AdminController::class, 'settings'])->name('settings');
     Route::patch('/settings', [AdminController::class, 'updateSettings'])->name('settings.update');
+    Route::get('/seo', [AdminController::class, 'seoSettings'])->name('seo');
+    Route::patch('/seo', [AdminController::class, 'updateSeoSettings'])->name('seo.update');
 });
 
 require __DIR__.'/auth.php';
