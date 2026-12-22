@@ -104,6 +104,12 @@ export default function StoreLayout({
                             Katalog
                         </Link>
                         <Link
+                            href="/paket-semester"
+                            className="hidden items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium text-sky-300 hover:bg-sky-500/15 hover:text-white sm:inline-flex"
+                        >
+                            Paket Semester
+                        </Link>
+                        <Link
                             href="/preorder"
                             className="hidden items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800/70 hover:text-white sm:inline-flex"
                         >
@@ -185,6 +191,11 @@ export default function StoreLayout({
                             <li>
                                 <Link href="/shop" className="hover:text-sky-400">
                                     Semua Alat Praktikum
+                                </Link>
+                            </li>
+                            <li>
+                                <Link href="/paket-semester" className="hover:text-sky-400">
+                                    Paket Wajib Semester 1–7
                                 </Link>
                             </li>
                             <li>

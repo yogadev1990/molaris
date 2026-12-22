@@ -12,9 +12,11 @@ use Inertia\Inertia;
 Route::get('/', [StorefrontController::class, 'home'])->name('home');
 Route::get('/shop', [StorefrontController::class, 'shop'])->name('shop');
 Route::get('/preorder', [StorefrontController::class, 'preorder'])->name('preorder');
+Route::get('/paket-semester', [StorefrontController::class, 'bundles'])->name('bundles');
 Route::get('/cara-po', [StorefrontController::class, 'faq'])->name('faq');
 Route::get('/produk/{slug}', [StorefrontController::class, 'show'])->name('product.show');
 Route::post('/cart/add', [StorefrontController::class, 'addToCart'])->name('cart.add');
+Route::post('/cart/add-bundle', [StorefrontController::class, 'addBundleToCart'])->name('cart.add-bundle');
 Route::delete('/cart/{productId}', [StorefrontController::class, 'removeFromCart'])->name('cart.remove');
 
 Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout.index');

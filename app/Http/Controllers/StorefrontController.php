@@ -109,6 +109,82 @@ class StorefrontController extends Controller
         ]);
     }
 
+    public function bundles(): Response
+    {
+        $products = Product::with('inventory')
+            ->where('status', 1)
+            ->orderBy('kode')
+            ->get();
+
+        $legacyUrl = config('app.legacy_cdn_url');
+        $bundles = [];
+
+        for ($sem = 1; $sem <= 7; $sem++) {
+            $label = "SEMESTER {$sem}";
+            $semProducts = $products->filter(
+                fn (Product $p) => strtoupper(trim((string) ($p->inventory?->semester ?? ''))) === $label
+            );
+
+            $wajib = [];
+            $opsional = [];
+
+            foreach ($semProducts as $p) {
+                $card = $p->toCardArray($legacyUrl);
+                $prio = strtolower(trim((string) ($p->inventory?->prioritas_kebutuhan ?? '')));
+                if (in_array($prio, ['tidak', 'opsional'], true)) {
+                    $opsional[] = $card;
+                } else {
+                    $wajib[] = $card;
+                }
+            }
+
+            if ($wajib === [] && $opsional === []) {
+                continue;
+            }
+
+            $wajibTotal = array_sum(array_column($wajib, 'harga'));
+            $opsionalTotal = array_sum(array_column($opsional, 'harga'));
+
+            $bundles[] = [
+                'semester' => $label,
+                'semester_num' => $sem,
+                'wajib_items' => array_values($wajib),
+                'opsional_items' => array_values($opsional),
+                'wajib_count' => count($wajib),
+                'opsional_count' => count($opsional),
+                'wajib_total' => (int) $wajibTotal,
+                'opsional_total' => (int) $opsionalTotal,
+                'all_total' => (int) ($wajibTotal + $opsionalTotal),
+            ];
+        }
+
+        return Inertia::render('Bundles', [
+            ...$this->sharedProps(),
+            'bundles' => $bundles,
+        ]);
+    }
+
+    public function addBundleToCart(Request $request, CartService $cartService): RedirectResponse
+    {
+        $data = $request->validate([
+            'semester' => ['required', 'string', 'max:50'],
+            'product_ids' => ['required', 'array', 'min:1'],
+            'product_ids.*' => ['integer'],
+        ]);
+
+        $products = Product::where('status', 1)
+            ->whereIn('id', $data['product_ids'])
+            ->get();
+
+        foreach ($products as $product) {
+            $cartService->addItem($product->id, 1);
+        }
+
+        $count = $products->count();
+
+        return back()->with('cart_added', "Paket {$data['semester']} ({$count} alat)");
+    }
+
     public function show(string $slug): Response
     {
         $product = Product::with('inventory')
