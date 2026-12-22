@@ -1,12 +1,12 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { ArrowLeft, Clock, Package, ShoppingCart } from 'lucide-react';
+import { ArrowLeft, CalendarCheck2, CheckCircle2, Clock, Info, Layers, Package, Ruler, ShoppingCart, Tag } from 'lucide-react';
 import { useState } from 'react';
 import ProductCard from '@/Components/ProductCard';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Card } from '@/Components/ui/card';
 import StoreLayout from '@/Layouts/StoreLayout';
-import { CartItem, formatRupiah, ProductCardItem, StoreInfo } from '@/types/store';
+import { CartItem, formatPriorityLabel, formatRupiah, ProductCardItem, StoreInfo } from '@/types/store';
 
 interface Props {
     store: StoreInfo;
@@ -14,6 +14,15 @@ interface Props {
     cartItems: CartItem[];
     product: ProductCardItem;
     related: ProductCardItem[];
+}
+
+function formatEtaRange(days: number): string {
+    const fmt = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+    const start = new Date();
+    start.setDate(start.getDate() + days);
+    const end = new Date();
+    end.setDate(end.getDate() + days + 3);
+    return `${fmt.format(start)} – ${fmt.format(end)}`;
 }
 
 export default function ProductDetail({
@@ -24,9 +33,20 @@ export default function ProductDetail({
     related,
 }: Props) {
     const [qty, setQty] = useState(1);
+    const [adding, setAdding] = useState(false);
+    const isPo = product.preorder || product.sistem_pengadaan === 'po_jit' || product.estimasi_lead_time_hari > 0;
+    const leadDays = product.estimasi_lead_time_hari > 0 ? product.estimasi_lead_time_hari : 7;
 
     const addToCart = () => {
-        router.post('/cart/add', { product_id: product.id, qty }, { preserveScroll: true });
+        setAdding(true);
+        router.post(
+            '/cart/add',
+            { product_id: product.id, qty },
+            {
+                preserveScroll: true,
+                onFinish: () => setAdding(false),
+            },
+        );
     };
 
     return (
@@ -78,32 +98,91 @@ export default function ProductDetail({
                                 {formatRupiah(product.harga)}
                             </div>
 
-                            {/* Metadata Grid */}
-                            <div className="mt-6 grid grid-cols-2 gap-3 rounded-xl border border-slate-800 bg-[#060913]/75 p-4 text-sm">
-                                <div>
-                                    <span className="text-slate-500">SKU:</span>{' '}
-                                    <span className="font-semibold text-white">{product.kode_sku}</span>
-                                </div>
-                                <div>
-                                    <span className="text-slate-500">Prioritas:</span>{' '}
-                                    <span className="font-semibold text-white">
-                                        {product.prioritas_kebutuhan}
-                                    </span>
-                                </div>
-                                <div>
-                                    <span className="text-slate-500">Status Stok:</span>{' '}
-                                    <span className="font-semibold text-white">{product.status_stok}</span>
-                                </div>
-                                <div>
-                                    <span className="text-slate-500">Stok Ready:</span>{' '}
-                                    <span className="font-semibold text-white">{product.stok}</span>
-                                </div>
-                                {product.estimasi_lead_time_hari > 0 && (
-                                    <div className="col-span-2 flex items-center gap-1.5 text-amber-300">
-                                        <Clock className="h-4 w-4" />
-                                        Estimasi Lead Time PO: {product.estimasi_lead_time_hari} hari
+                            {/* PO / Estimasi Kedatangan Banner */}
+                            {isPo ? (
+                                <div className="mt-5 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4">
+                                    <div className="flex items-start gap-3">
+                                        <Clock className="mt-0.5 h-5 w-5 shrink-0 text-amber-300" />
+                                        <div className="space-y-1 text-sm">
+                                            <div className="font-semibold text-amber-200">
+                                                Estimasi Kedatangan PO:{' '}
+                                                {product.estimasi_lead_time_hari > 0
+                                                    ? `${product.estimasi_lead_time_hari} hari`
+                                                    : '±7–14 hari (sesuai batch supplier)'}
+                                            </div>
+                                            <div className="flex items-center gap-1.5 text-xs text-amber-100/90">
+                                                <CalendarCheck2 className="h-3.5 w-3.5 text-amber-300" />
+                                                Perkiraan barang tiba: <span className="font-semibold">{formatEtaRange(leadDays)}</span>
+                                            </div>
+                                            <p className="text-xs leading-relaxed text-amber-100/75">
+                                                Pesanan diproses dalam batch PO ke supplier utama, lalu didistribusikan sesuai antrean order lunas.
+                                            </p>
+                                        </div>
                                     </div>
-                                )}
+                                </div>
+                            ) : (
+                                <div className="mt-5 flex items-start gap-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4">
+                                    <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-400" />
+                                    <div className="text-sm">
+                                        <div className="font-semibold text-emerald-300">
+                                            Ready Stock — Siap Kirim
+                                        </div>
+                                        <p className="text-xs text-emerald-100/80">
+                                            Stok tersedia ({product.stok} pcs). Pengiriman diproses 1–2 hari kerja setelah pembayaran.
+                                        </p>
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Fungsi Singkat */}
+                            <div className="mt-5 rounded-xl border border-slate-800 bg-[#060913]/80 p-4">
+                                <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-sky-400">
+                                    <Info className="h-3.5 w-3.5" />
+                                    Fungsi Singkat
+                                </div>
+                                <p className="text-sm leading-relaxed text-slate-200">
+                                    {product.fungsi_singkat || 'Alat pendukung praktikum dan kebutuhan klinik kedokteran gigi sesuai standar kurikulum FKG.'}
+                                </p>
+                            </div>
+
+                            {/* Spesifikasi & Metadata Grid */}
+                            <div className="mt-4 grid grid-cols-1 gap-3 rounded-xl border border-slate-800 bg-[#060913]/75 p-4 text-sm sm:grid-cols-2">
+                                <div className="flex items-start gap-2">
+                                    <Tag className="mt-0.5 h-4 w-4 shrink-0 text-sky-400" />
+                                    <div>
+                                        <div className="text-xs text-slate-500">Merek / Brand</div>
+                                        <div className="font-semibold text-white">
+                                            {product.merek || 'Standar Praktikum / OEM'}
+                                        </div>
+                                    </div>
+                                </div>
+                                <div className="flex items-start gap-2">
+                                    <Ruler className="mt-0.5 h-4 w-4 shrink-0 text-sky-400" />
+                                    <div>
+                                        <div className="text-xs text-slate-500">Spesifikasi / Ukuran</div>
+                                        <div className="font-semibold text-white">
+                                            {product.spesifikasi || 'Sesuai standar praktikum FKG'}
+                                        </div>
+                                    </div>
+                                </div>
+                                <div className="flex items-start gap-2">
+                                    <Layers className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+                                    <div>
+                                        <div className="text-xs text-slate-500">SKU &amp; Prioritas</div>
+                                        <div className="font-semibold text-white">
+                                            {product.kode_sku} • {formatPriorityLabel(product.prioritas_kebutuhan)}
+                                        </div>
+                                    </div>
+                                </div>
+                                <div className="flex items-start gap-2">
+                                    <Package className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+                                    <div>
+                                        <div className="text-xs text-slate-500">Status Stok</div>
+                                        <div className="font-semibold text-white">
+                                            {product.status_stok} (Ready: {product.stok})
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
 
                             {product.tags.length > 0 && (
@@ -126,9 +205,13 @@ export default function ProductDetail({
                                     onChange={(e) => setQty(Math.max(1, Number(e.target.value)))}
                                     className="w-20 rounded-xl border border-slate-700 bg-[#060913] px-3 py-2.5 text-center text-sm font-semibold text-white focus:border-sky-400 focus:outline-none"
                                 />
-                                <Button size="lg" className="flex-1" onClick={addToCart}>
+                                <Button size="lg" className="flex-1" disabled={adding} onClick={addToCart}>
                                     <ShoppingCart className="h-4 w-4" />
-                                    {product.preorder ? 'Pre-Order Sekarang' : 'Tambah ke Keranjang'}
+                                    {adding
+                                        ? 'Menambahkan...'
+                                        : product.preorder
+                                          ? 'Pre-Order Sekarang'
+                                          : 'Tambah ke Keranjang'}
                                 </Button>
                             </div>
 

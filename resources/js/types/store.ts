@@ -35,6 +35,9 @@ export interface ProductCardItem {
     prioritas_kebutuhan: string;
     status_stok: string;
     estimasi_lead_time_hari: number;
+    merek?: string;
+    spesifikasi?: string;
+    fungsi_singkat?: string;
     tags: string[];
 }
 
@@ -64,4 +67,15 @@ export interface Paginated<T> {
 
 export function formatRupiah(amount: number): string {
     return 'Rp ' + new Intl.NumberFormat('id-ID').format(amount);
+}
+
+export function formatPriorityLabel(priority?: string): string {
+    const val = (priority || '').trim().toLowerCase();
+    if (val === 'perlu' || val === 'sangat perlu' || val === 'wajib') {
+        return 'Wajib Praktikum';
+    }
+    if (val === 'tidak' || val === 'opsional') {
+        return 'Opsional';
+    }
+    return priority || 'Wajib Praktikum';
 }

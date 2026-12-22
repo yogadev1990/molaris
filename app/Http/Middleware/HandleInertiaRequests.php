@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Product;
 use App\Models\Setting;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -36,6 +37,18 @@ class HandleInertiaRequests extends Middleware
                 'user' => $request->user(),
             ],
             'store' => fn () => Setting::storeInfo(),
+            'hasReadyStock' => function () {
+                try {
+                    return Product::where('status', 1)
+                        ->whereHas('inventory', fn ($inv) => $inv->where('sistem_pengadaan', 'ready_stock'))
+                        ->exists();
+                } catch (\Throwable) {
+                    return false;
+                }
+            },
+            'flash' => [
+                'cart_added' => fn () => $request->session()->get('cart_added'),
+            ],
         ];
     }
 }

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, router, usePage } from '@inertiajs/react';
 import {
     Search,
@@ -11,6 +11,9 @@ import {
     User,
     LogOut,
     LogIn,
+    CheckCircle2,
+    HelpCircle,
+    MessageCircle,
 } from 'lucide-react';
 import BrandLogo from '@/Components/BrandLogo';
 import { Button } from '@/Components/ui/button';
@@ -33,8 +36,22 @@ export default function StoreLayout({
 }: Props) {
     const [search, setSearch] = useState(initialSearch);
     const [cartOpen, setCartOpen] = useState(false);
-    const authUser = (usePage().props as { auth?: { user?: { id: number; name: string } | null } })
-        ?.auth?.user;
+    const [toastProduct, setToastProduct] = useState<string | null>(null);
+    const pageProps = usePage().props as {
+        auth?: { user?: { id: number; name: string } | null };
+        hasReadyStock?: boolean;
+        flash?: { cart_added?: string | null };
+    };
+    const authUser = pageProps?.auth?.user;
+    const hasReadyStock = Boolean(pageProps?.hasReadyStock);
+    const cartAddedFlash = pageProps?.flash?.cart_added;
+
+    useEffect(() => {
+        if (!cartAddedFlash) return;
+        setToastProduct(cartAddedFlash);
+        const timer = setTimeout(() => setToastProduct(null), 3500);
+        return () => clearTimeout(timer);
+    }, [cartAddedFlash, cartCount]);
 
     const handleSearch = (e: React.FormEvent) => {
         e.preventDefault();
@@ -92,6 +109,13 @@ export default function StoreLayout({
                         >
                             <Clock className="h-4 w-4 text-amber-400" />
                             Pre-Order
+                        </Link>
+                        <Link
+                            href="/cara-po"
+                            className="hidden items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800/70 hover:text-white lg:inline-flex"
+                        >
+                            <HelpCircle className="h-4 w-4 text-sky-400" />
+                            Cara PO &amp; FAQ
                         </Link>
                         <Link
                             href="/track"
@@ -169,10 +193,17 @@ export default function StoreLayout({
                                 </Link>
                             </li>
                             <li>
-                                <Link href="/shop?pengadaan=ready_stock" className="hover:text-sky-400">
-                                    Ready Stock
+                                <Link href="/cara-po" className="hover:text-sky-400">
+                                    Cara PO &amp; FAQ
                                 </Link>
                             </li>
+                            {hasReadyStock && (
+                                <li>
+                                    <Link href="/shop?pengadaan=ready_stock" className="hover:text-sky-400">
+                                        Ready Stock
+                                    </Link>
+                                </li>
+                            )}
                         </ul>
                     </div>
                     <div>
@@ -259,7 +290,7 @@ export default function StoreLayout({
                                     className="block w-full"
                                 >
                                     <Button className="w-full" size="lg">
-                                        Lanjut ke Checkout
+                                        {authUser ? 'Lanjut ke Checkout' : 'Checkout Langsung (Tanpa Login)'}
                                     </Button>
                                 </Link>
                                 <a
@@ -268,13 +299,37 @@ export default function StoreLayout({
                                     rel="noreferrer"
                                     className="block w-full"
                                 >
-                                    <Button variant="outline" className="w-full" size="sm">
-                                        Tanya via WhatsApp
+                                    <Button variant="outline" className="w-full border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10" size="sm">
+                                        <MessageCircle className="h-4 w-4" />
+                                        Pesan Cepat via WhatsApp
                                     </Button>
                                 </a>
                             </div>
                         )}
                     </div>
+                </div>
+            )}
+
+            {/* Toast Notification */}
+            {toastProduct && (
+                <div className="fixed bottom-5 right-5 z-50 flex items-center gap-3 rounded-2xl border border-emerald-500/40 bg-[#0b1120]/95 px-4 py-3 text-sm shadow-2xl shadow-emerald-500/10 backdrop-blur-xl">
+                    <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-400" />
+                    <div>
+                        <div className="font-semibold text-white">Ditambahkan ke keranjang</div>
+                        <div className="max-w-[220px] truncate text-xs text-slate-400">
+                            {toastProduct}
+                        </div>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setToastProduct(null);
+                            setCartOpen(true);
+                        }}
+                        className="ml-2 rounded-lg bg-sky-500/20 px-2.5 py-1 text-xs font-semibold text-sky-300 hover:bg-sky-500/30"
+                    >
+                        Lihat
+                    </button>
                 </div>
             )}
         </div>

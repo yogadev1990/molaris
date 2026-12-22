@@ -86,6 +86,7 @@ class CheckoutController extends Controller
             'nama' => ['required', 'string', 'max:120'],
             'no_wa' => ['required', 'string', 'max:30'],
             'email' => ['nullable', 'email', 'max:120'],
+            'semester_angkatan' => ['nullable', 'string', 'max:80'],
             'kurir' => ['required', 'in:ambil_kos,janjian_kampus,gojek'],
             'catatan_lokasi' => ['nullable', 'string', 'max:500'],
             'catatan' => ['nullable', 'string', 'max:500'],
@@ -192,7 +193,10 @@ class CheckoutController extends Controller
                 'idbayar' => $payment->id,
                 'selesai' => '1970-01-01 00:00:00',
                 'ajukanbatal' => 0,
-                'keterangan' => trim((string) ($validated['catatan'] ?? '')),
+                'keterangan' => trim(
+                    (! empty($validated['semester_angkatan']) ? "[Sem/Angkatan: {$validated['semester_angkatan']}] " : '')
+                    . trim((string) ($validated['catatan'] ?? ''))
+                ),
             ]);
 
             foreach ($cart as $item) {

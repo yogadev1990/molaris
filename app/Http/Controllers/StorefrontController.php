@@ -102,6 +102,13 @@ class StorefrontController extends Controller
         return $this->shop($request);
     }
 
+    public function faq(): Response
+    {
+        return Inertia::render('Faq', [
+            ...$this->sharedProps(),
+        ]);
+    }
+
     public function show(string $slug): Response
     {
         $product = Product::with('inventory')
@@ -136,7 +143,7 @@ class StorefrontController extends Controller
         $product = Product::findOrFail($data['product_id']);
         $cartService->addItem($product->id, $data['qty'] ?? 1);
 
-        return back();
+        return back()->with('cart_added', $product->nama);
     }
 
     public function removeFromCart(int $productId, CartService $cartService): RedirectResponse

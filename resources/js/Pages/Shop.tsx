@@ -1,6 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { Filter, Search, X } from 'lucide-react';
-import { useState } from 'react';
+import { Filter, X } from 'lucide-react';
 import ProductCard from '@/Components/ProductCard';
 import { Button } from '@/Components/ui/button';
 import { Card } from '@/Components/ui/card';
@@ -35,15 +34,12 @@ export default function Shop({
     products,
     filters,
 }: Props) {
-    const [cari, setCari] = useState(filters.cari);
-
     const applyFilter = (patch: Partial<typeof filters>) => {
-        const next = { ...filters, cari, ...patch };
+        const next = { ...filters, ...patch };
         router.get('/shop', next, { preserveState: true });
     };
 
     const resetFilters = () => {
-        setCari('');
         router.get('/shop');
     };
 
@@ -75,26 +71,7 @@ export default function Shop({
 
                 {/* Filter Bar */}
                 <Card className="mb-8 p-4">
-                    <div className="grid gap-3 md:grid-cols-4">
-                        <form
-                            onSubmit={(e) => {
-                                e.preventDefault();
-                                applyFilter({ cari });
-                            }}
-                            className="flex gap-2 md:col-span-2"
-                        >
-                            <input
-                                type="text"
-                                value={cari}
-                                onChange={(e) => setCari(e.target.value)}
-                                placeholder="Cari nama alat, SKU, atau tag..."
-                                className="w-full rounded-xl border border-slate-700 bg-[#060913] px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:border-sky-400 focus:outline-none"
-                            />
-                            <Button type="submit" size="sm">
-                                <Search className="h-4 w-4" />
-                            </Button>
-                        </form>
-
+                    <div className="grid gap-3 sm:grid-cols-2">
                         <select
                             value={filters.semester}
                             onChange={(e) => applyFilter({ semester: e.target.value })}

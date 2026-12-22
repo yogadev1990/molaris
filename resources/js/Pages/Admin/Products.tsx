@@ -34,6 +34,9 @@ export default function Products({ products, filters }: Props) {
         kondisi: string;
         prioritas_kebutuhan: string;
         estimasi_lead_time_hari: number;
+        merek: string;
+        spesifikasi: string;
+        fungsi_singkat: string;
         tautan_gambar: string;
         gambar: File | null;
         tags: string;
@@ -48,6 +51,9 @@ export default function Products({ products, filters }: Props) {
         kondisi: 'Baru',
         prioritas_kebutuhan: 'Perlu',
         estimasi_lead_time_hari: 7,
+        merek: '',
+        spesifikasi: '',
+        fungsi_singkat: '',
         tautan_gambar: '',
         gambar: null,
         tags: '',
@@ -73,6 +79,9 @@ export default function Products({ products, filters }: Props) {
             kondisi: p.kondisi || 'Baru',
             prioritas_kebutuhan: p.prioritas_kebutuhan || 'Perlu',
             estimasi_lead_time_hari: p.estimasi_lead_time_hari || 0,
+            merek: p.merek || '',
+            spesifikasi: p.spesifikasi || '',
+            fungsi_singkat: p.fungsi_singkat || '',
             tautan_gambar: p.raw_tautan_gambar || '',
             gambar: null,
             tags: p.tags.join(', '),
@@ -358,6 +367,46 @@ export default function Products({ products, filters }: Props) {
                                         className="w-full rounded-xl border border-slate-700 bg-[#060913] px-3 py-2 text-sm text-white"
                                     />
                                 </div>
+                            </div>
+
+                            <div className="grid gap-3 sm:grid-cols-2">
+                                <div>
+                                    <label className="mb-1 block text-xs font-semibold text-slate-300">
+                                        Merek / Brand
+                                    </label>
+                                    <input
+                                        type="text"
+                                        value={data.merek}
+                                        onChange={(e) => setData('merek', e.target.value)}
+                                        placeholder="Contoh: Osung / Medesy / OEM"
+                                        className="w-full rounded-xl border border-slate-700 bg-[#060913] px-3 py-2 text-sm text-white"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="mb-1 block text-xs font-semibold text-slate-300">
+                                        Spesifikasi / Ukuran
+                                    </label>
+                                    <input
+                                        type="text"
+                                        value={data.spesifikasi}
+                                        onChange={(e) => setData('spesifikasi', e.target.value)}
+                                        placeholder="Contoh: Stainless steel, #4 / 16 cm"
+                                        className="w-full rounded-xl border border-slate-700 bg-[#060913] px-3 py-2 text-sm text-white"
+                                    />
+                                </div>
+                            </div>
+
+                            <div>
+                                <label className="mb-1 block text-xs font-semibold text-slate-300">
+                                    Fungsi Singkat
+                                </label>
+                                <textarea
+                                    rows={2}
+                                    value={data.fungsi_singkat}
+                                    onChange={(e) => setData('fungsi_singkat', e.target.value)}
+                                    placeholder="Kegunaan singkat alat di praktikum / klinik..."
+                                    className="w-full rounded-xl border border-slate-700 bg-[#060913] px-3 py-2 text-sm text-white"
+                                />
                             </div>
 
                             <div className="space-y-2">

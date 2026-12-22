@@ -1,9 +1,10 @@
 import { Link, router } from '@inertiajs/react';
 import { Clock, Package, ShoppingCart } from 'lucide-react';
+import { useState } from 'react';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Card } from '@/Components/ui/card';
-import { formatRupiah, ProductCardItem } from '@/types/store';
+import { formatPriorityLabel, formatRupiah, ProductCardItem } from '@/types/store';
 
 function procurementBadgeVariant(code: string) {
     switch (code) {
@@ -21,8 +22,18 @@ function procurementBadgeVariant(code: string) {
 }
 
 export default function ProductCard({ product }: { product: ProductCardItem }) {
+    const [adding, setAdding] = useState(false);
+
     const addToCart = () => {
-        router.post('/cart/add', { product_id: product.id, qty: 1 }, { preserveScroll: true });
+        setAdding(true);
+        router.post(
+            '/cart/add',
+            { product_id: product.id, qty: 1 },
+            {
+                preserveScroll: true,
+                onFinish: () => setAdding(false),
+            },
+        );
     };
 
     return (
@@ -69,7 +80,7 @@ export default function ProductCard({ product }: { product: ProductCardItem }) {
                 </Link>
 
                 <div className="mt-1 text-xs text-slate-500">
-                    SKU: {product.kode_sku} &bull; {product.prioritas_kebutuhan}
+                    SKU: {product.kode_sku} &bull; {formatPriorityLabel(product.prioritas_kebutuhan)}
                 </div>
 
                 <div className="mt-auto pt-3">
@@ -83,9 +94,9 @@ export default function ProductCard({ product }: { product: ProductCardItem }) {
                                 ? 'Pre-Order'
                                 : `Stok: ${product.stok}`}
                         </span>
-                        <Button size="sm" variant="secondary" onClick={addToCart}>
+                        <Button size="sm" variant="secondary" disabled={adding} onClick={addToCart}>
                             <ShoppingCart className="h-3.5 w-3.5 text-sky-400" />
-                            + Keranjang
+                            {adding ? 'Menambahkan...' : '+ Keranjang'}
                         </Button>
                     </div>
                 </div>

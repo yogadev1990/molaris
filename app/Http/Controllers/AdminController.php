@@ -193,6 +193,9 @@ class AdminController extends Controller
             'kondisi' => ['required', 'string', 'max:30'],
             'prioritas_kebutuhan' => ['nullable', 'string', 'max:50'],
             'estimasi_lead_time_hari' => ['nullable', 'integer', 'min:0'],
+            'merek' => ['nullable', 'string', 'max:120'],
+            'spesifikasi' => ['nullable', 'string', 'max:1000'],
+            'fungsi_singkat' => ['nullable', 'string', 'max:1000'],
             'tautan_gambar' => ['nullable', 'string', 'max:1000'],
             'gambar' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:5120'],
             'tags' => ['nullable', 'string', 'max:500'],
@@ -249,6 +252,9 @@ class AdminController extends Controller
             DB::table('blw_produk_inventory')->insert([
                 'idproduk' => $id,
                 'kode_sku' => $data['kode_sku'],
+                'merek' => $data['merek'] ?? null,
+                'spesifikasi' => $data['spesifikasi'] ?? null,
+                'fungsi_singkat' => $data['fungsi_singkat'] ?? null,
                 'semester' => $data['semester'] ?? '',
                 'sistem_pengadaan' => $data['sistem_pengadaan'],
                 'kondisi' => $data['kondisi'],
@@ -279,6 +285,9 @@ class AdminController extends Controller
             'kondisi' => ['required', 'string', 'max:30'],
             'prioritas_kebutuhan' => ['nullable', 'string', 'max:50'],
             'estimasi_lead_time_hari' => ['nullable', 'integer', 'min:0'],
+            'merek' => ['nullable', 'string', 'max:120'],
+            'spesifikasi' => ['nullable', 'string', 'max:1000'],
+            'fungsi_singkat' => ['nullable', 'string', 'max:1000'],
             'tautan_gambar' => ['nullable', 'string', 'max:1000'],
             'gambar' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:5120'],
             'tags' => ['nullable', 'string', 'max:500'],
@@ -312,6 +321,9 @@ class AdminController extends Controller
             ]);
 
             DB::table('blw_produk_inventory')->where('idproduk', $id)->update([
+                'merek' => $data['merek'] ?? null,
+                'spesifikasi' => $data['spesifikasi'] ?? null,
+                'fungsi_singkat' => $data['fungsi_singkat'] ?? null,
                 'semester' => $data['semester'] ?? '',
                 'sistem_pengadaan' => $data['sistem_pengadaan'],
                 'kondisi' => $data['kondisi'],

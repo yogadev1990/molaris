@@ -38,6 +38,7 @@ export default function Checkout({
         nama: prefill.nama || '',
         no_wa: prefill.no_wa || '',
         email: prefill.email || '',
+        semester_angkatan: '',
         kurir: 'janjian_kampus' as CourierOption['code'],
         catatan_lokasi: '',
         catatan: '',
@@ -108,7 +109,7 @@ export default function Checkout({
                                         <p className="mt-1 text-xs text-rose-400">{errors.no_wa}</p>
                                     )}
                                 </div>
-                                <div className="sm:col-span-2">
+                                <div>
                                     <label className="mb-1.5 block text-xs font-semibold text-slate-300">
                                         Email (opsional, untuk notifikasi invoice Xendit)
                                     </label>
@@ -117,6 +118,18 @@ export default function Checkout({
                                         value={data.email}
                                         onChange={(e) => setData('email', e.target.value)}
                                         placeholder="mahasiswa@univ.ac.id"
+                                        className="w-full rounded-xl border border-slate-700 bg-[#060913] px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-sky-400 focus:outline-none"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="mb-1.5 block text-xs font-semibold text-slate-300">
+                                        Semester / Angkatan (opsional)
+                                    </label>
+                                    <input
+                                        type="text"
+                                        value={data.semester_angkatan}
+                                        onChange={(e) => setData('semester_angkatan', e.target.value)}
+                                        placeholder="Contoh: Semester 5 / Angkatan 2024"
                                         className="w-full rounded-xl border border-slate-700 bg-[#060913] px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-sky-400 focus:outline-none"
                                     />
                                 </div>

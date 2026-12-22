@@ -78,6 +78,9 @@ class Product extends Model
             'prioritas_kebutuhan' => $inv?->prioritas_kebutuhan ?? 'Sedang',
             'status_stok' => $inv?->status_stok ?? ($this->preorder ? 'Preorder' : 'Aman'),
             'estimasi_lead_time_hari' => (int) ($inv?->estimasi_lead_time_hari ?? $this->pohari),
+            'merek' => trim((string) ($inv?->merek ?? '')),
+            'spesifikasi' => trim((string) ($inv?->spesifikasi ?? '')),
+            'fungsi_singkat' => trim((string) ($inv?->fungsi_singkat ?? '')),
             'tags' => array_values(array_filter(array_map('trim', explode(',', (string) ($inv?->tags ?? ''))))),
         ];
     }
