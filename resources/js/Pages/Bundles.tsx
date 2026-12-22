@@ -98,7 +98,7 @@ export default function Bundles({ store, cartCount, cartItems, bundles }: Props)
         <StoreLayout store={store} cartCount={cartCount} cartItems={cartItems}>
             <Head title={`Paket Wajib Semester 1–7 — ${store.nama}`} />
 
-            <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
+            <div className="mx-auto max-w-7xl px-4 pb-24 pt-10 sm:px-6 lg:pb-10">
                 {/* Header */}
                 <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
                     <div>
@@ -348,6 +348,31 @@ export default function Bundles({ store, cartCount, cartItems, bundles }: Props)
                     </div>
                 )}
             </div>
+
+            {/* Sticky Mobile Bottom Bar */}
+            {currentBundle && (
+                <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-800 bg-[#0b1120]/95 px-4 py-3 backdrop-blur-xl lg:hidden">
+                    <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
+                        <div className="min-w-0">
+                            <div className="text-xs text-slate-400">
+                                {selectedIds.length} alat dipilih ({currentBundle.semester})
+                            </div>
+                            <div className="font-display text-base font-bold text-sky-400">
+                                {formatRupiah(selectedTotal)}
+                            </div>
+                        </div>
+                        <Button
+                            size="sm"
+                            disabled={adding || selectedIds.length === 0}
+                            onClick={() => addBundle(selectedIds)}
+                            className="shrink-0"
+                        >
+                            <ShoppingCart className="h-4 w-4" />
+                            {adding ? 'Menambahkan...' : 'Masukkan Keranjang'}
+                        </Button>
+                    </div>
+                </div>
+            )}
         </StoreLayout>
     );
 }

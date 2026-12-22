@@ -48,6 +48,7 @@ class HandleInertiaRequests extends Middleware
             },
             'flash' => [
                 'cart_added' => fn () => $request->session()->get('cart_added'),
+                'import_summary' => fn () => $request->session()->get('import_summary'),
             ],
         ];
     }

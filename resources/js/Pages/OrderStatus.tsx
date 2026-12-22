@@ -1,11 +1,11 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { CheckCircle2, Clock, ExternalLink, Search, XCircle } from 'lucide-react';
+import { Check, CheckCircle2, Clock, Copy, ExternalLink, MessageCircle, Search, Share2, XCircle } from 'lucide-react';
 import { useState } from 'react';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Card } from '@/Components/ui/card';
 import StoreLayout from '@/Layouts/StoreLayout';
-import { CartItem, formatRupiah, StoreInfo } from '@/types/store';
+import { CartItem, formatRupiah, normalizeWhatsappNumber, StoreInfo } from '@/types/store';
 
 interface OrderData {
     invoice: string;
@@ -50,6 +50,40 @@ export default function OrderStatus({
     paymentWarning,
 }: Props) {
     const [code, setCode] = useState(searchedCode);
+    const [copiedField, setCopiedField] = useState<string | null>(null);
+
+    const copyText = async (label: string, text: string) => {
+        try {
+            await navigator.clipboard.writeText(text);
+            setCopiedField(label);
+            setTimeout(() => setCopiedField(null), 2000);
+        } catch {
+            // ignore clipboard failure
+        }
+    };
+
+    const buildWhatsappSummaryText = (o: OrderData) => {
+        const lines = o.items.map(
+            (i) => `- ${i.nama} [${i.kode_sku}] x${i.jumlah} = ${formatRupiah(i.harga * i.jumlah)}`
+        );
+        const trackUrl = typeof window !== 'undefined'
+            ? `${window.location.origin}/track?code=${encodeURIComponent(o.invoice)}`
+            : `/track?code=${o.invoice}`;
+
+        return [
+            `*Ringkasan Pesanan ${store.nama}*`,
+            `Invoice: ${o.invoice}`,
+            `Order ID: ${o.orderid}`,
+            `Nama: ${o.nama}`,
+            `Pengiriman: ${o.kurir_name}`,
+            '',
+            '*Item:*',
+            ...lines,
+            '',
+            `Total: *${formatRupiah(o.total)}*`,
+            `Lacak Pesanan: ${trackUrl}`,
+        ].join('\n');
+    };
 
     const handleTrack = (e: React.FormEvent) => {
         e.preventDefault();
@@ -120,13 +154,38 @@ export default function OrderStatus({
                 ) : (
                     <Card className="p-6 sm:p-8">
                         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-800 pb-5">
-                            <div>
+                            <div className="space-y-1.5">
                                 <div className="text-xs text-slate-400">Invoice Pembayaran</div>
-                                <div className="font-display text-xl font-bold text-white">
-                                    {order.invoice}
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <div className="font-display text-xl font-bold text-white">
+                                        {order.invoice}
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => copyText('invoice', order.invoice)}
+                                        className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-xs font-medium text-slate-300 hover:border-sky-400 hover:text-white"
+                                    >
+                                        {copiedField === 'invoice' ? (
+                                            <><Check className="h-3 w-3 text-emerald-400" /> Tersalin</>
+                                        ) : (
+                                            <><Copy className="h-3 w-3 text-sky-400" /> Salin</>
+                                        )}
+                                    </button>
                                 </div>
-                                <div className="mt-1 text-xs text-slate-500">
-                                    Order ID: {order.orderid} &bull; {order.tgl}
+                                <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
+                                    <span>Order ID: <strong className="text-slate-200">{order.orderid}</strong></span>
+                                    <button
+                                        type="button"
+                                        onClick={() => copyText('orderid', order.orderid)}
+                                        className="inline-flex items-center gap-1 rounded-md border border-slate-700/80 bg-slate-900 px-1.5 py-0.5 text-[11px] text-slate-300 hover:border-sky-400 hover:text-white"
+                                    >
+                                        {copiedField === 'orderid' ? (
+                                            <><Check className="h-3 w-3 text-emerald-400" /> Tersalin</>
+                                        ) : (
+                                            <><Copy className="h-3 w-3 text-sky-400" /> Salin ID</>
+                                        )}
+                                    </button>
+                                    <span>&bull; {order.tgl}</span>
                                 </div>
                             </div>
                             {statusBadge(order.status)}
@@ -192,6 +251,28 @@ export default function OrderStatus({
                                     </Button>
                                 </a>
                             )}
+                            {normalizeWhatsappNumber(store.wasap) && (
+                                <a
+                                    href={`https://wa.me/${normalizeWhatsappNumber(store.wasap)}?text=${encodeURIComponent(buildWhatsappSummaryText(order))}`}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                >
+                                    <Button variant="secondary" size="lg" className="border border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/15">
+                                        <MessageCircle className="h-4 w-4" />
+                                        Kirim ke WA Admin
+                                    </Button>
+                                </a>
+                            )}
+                            <a
+                                href={`https://wa.me/?text=${encodeURIComponent(buildWhatsappSummaryText(order))}`}
+                                target="_blank"
+                                rel="noreferrer"
+                            >
+                                <Button variant="outline" size="lg">
+                                    <Share2 className="h-4 w-4 text-sky-400" />
+                                    Simpan ke WA Sendiri
+                                </Button>
+                            </a>
                             <Link href="/shop">
                                 <Button variant="outline" size="lg">
                                     Kembali ke Katalog

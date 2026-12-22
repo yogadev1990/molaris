@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AdminRecapController;
+use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\StorefrontController;
@@ -49,8 +50,12 @@ Route::middleware('admin')->prefix('admin')->name('admin.')->group(function () {
     Route::get('/recap/export-distribution', [AdminRecapController::class, 'exportDistribution'])->name('recap.export-distribution');
     Route::post('/recap/bulk-status', [AdminRecapController::class, 'bulkUpdateStatus'])->name('recap.bulk-status');
     Route::get('/products', [AdminController::class, 'products'])->name('products');
+    Route::get('/products/export-csv', [AdminController::class, 'exportProductsCsv'])->name('products.export-csv');
+    Route::post('/products/import-csv', [AdminController::class, 'importProductsCsv'])->name('products.import-csv');
     Route::post('/products', [AdminController::class, 'storeProduct'])->name('products.store');
     Route::patch('/products/{id}', [AdminController::class, 'updateProduct'])->name('products.update');
+    Route::get('/users', [AdminUserController::class, 'index'])->name('users');
+    Route::patch('/users/{id}/role', [AdminUserController::class, 'updateRole'])->name('users.role');
     Route::get('/settings', [AdminController::class, 'settings'])->name('settings');
     Route::patch('/settings', [AdminController::class, 'updateSettings'])->name('settings.update');
     Route::get('/seo', [AdminController::class, 'seoSettings'])->name('seo');

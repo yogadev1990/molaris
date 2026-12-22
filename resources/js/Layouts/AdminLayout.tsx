@@ -7,6 +7,7 @@ import {
     ClipboardList,
     Settings,
     Globe,
+    Users,
     ExternalLink,
     LogOut,
 } from 'lucide-react';
@@ -22,6 +23,7 @@ const NAV_ITEMS = [
     { href: '/admin/orders', label: 'Pesanan', icon: ShoppingBag },
     { href: '/admin/recap', label: 'Rekap & Batch PO', icon: ClipboardList },
     { href: '/admin/products', label: 'Produk & Stok', icon: Package },
+    { href: '/admin/users', label: 'Pengguna', icon: Users },
     { href: '/admin/seo', label: 'Meta & SEO', icon: Globe },
     { href: '/admin/settings', label: 'Pengaturan', icon: Settings },
 ];

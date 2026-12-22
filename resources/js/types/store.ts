@@ -87,3 +87,11 @@ export function formatPriorityLabel(priority?: string): string {
     }
     return priority || 'Wajib Praktikum';
 }
+
+export function normalizeWhatsappNumber(raw?: string): string {
+    const digits = (raw || '').replace(/\D/g, '');
+    if (!digits) return '';
+    if (digits.startsWith('0')) return '62' + digits.slice(1);
+    if (!digits.startsWith('62')) return '62' + digits;
+    return digits;
+}

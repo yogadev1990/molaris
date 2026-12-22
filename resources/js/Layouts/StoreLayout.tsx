@@ -14,10 +14,11 @@ import {
     CheckCircle2,
     HelpCircle,
     MessageCircle,
+    Menu,
 } from 'lucide-react';
 import BrandLogo from '@/Components/BrandLogo';
 import { Button } from '@/Components/ui/button';
-import { CartItem, formatRupiah, StoreInfo } from '@/types/store';
+import { CartItem, formatRupiah, normalizeWhatsappNumber, StoreInfo } from '@/types/store';
 
 interface Props {
     store: StoreInfo;
@@ -36,6 +37,7 @@ export default function StoreLayout({
 }: Props) {
     const [search, setSearch] = useState(initialSearch);
     const [searchOpen, setSearchOpen] = useState(false);
+    const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [cartOpen, setCartOpen] = useState(false);
     const [toastProduct, setToastProduct] = useState<string | null>(null);
     const pageProps = usePage().props as {
@@ -64,12 +66,13 @@ export default function StoreLayout({
 
     const whatsappCheckoutUrl = () => {
         const lines = cartItems.map(
-            (i) => `- ${i.nama} (${i.kode_sku}) x${i.qty} = ${formatRupiah(i.harga * i.qty)}`,
+            (i) =>
+                `- ${i.nama} [${i.kode_sku}] x${i.qty}${i.preorder ? ' (PO)' : ''} = ${formatRupiah(i.harga * i.qty)}`,
         );
         const text = encodeURIComponent(
-            `Halo ${store.nama}, saya ingin memesan:\n${lines.join('\n')}\nTotal: ${formatRupiah(cartTotal)}`,
+            `Halo ${store.nama}, saya ingin memesan:\n${lines.join('\n')}\nEstimasi Total: ${formatRupiah(cartTotal)}`,
         );
-        const phone = (store.wasap || '').replace(/[^0-9]/g, '');
+        const phone = normalizeWhatsappNumber(store.wasap);
         return phone ? `https://wa.me/${phone}?text=${text}` : '#';
     };
 
@@ -113,7 +116,10 @@ export default function StoreLayout({
                             variant="outline"
                             size="sm"
                             type="button"
-                            onClick={() => setSearchOpen((prev) => !prev)}
+                            onClick={() => {
+                                setMobileMenuOpen(false);
+                                setSearchOpen((prev) => !prev);
+                            }}
                             title="Cari Alat"
                             className="rounded-full px-2.5"
                         >
@@ -121,6 +127,23 @@ export default function StoreLayout({
                                 <X className="h-4 w-4 text-slate-300" />
                             ) : (
                                 <Search className="h-4 w-4 text-sky-400" />
+                            )}
+                        </Button>
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            type="button"
+                            onClick={() => {
+                                setSearchOpen(false);
+                                setMobileMenuOpen((prev) => !prev);
+                            }}
+                            title="Menu"
+                            className="rounded-full px-2.5 md:hidden"
+                        >
+                            {mobileMenuOpen ? (
+                                <X className="h-4 w-4 text-slate-300" />
+                            ) : (
+                                <Menu className="h-4 w-4 text-slate-200" />
                             )}
                         </Button>
                         <Button
@@ -184,6 +207,51 @@ export default function StoreLayout({
                             </div>
                         </form>
                     </div>
+                )}
+
+                {/* Mobile Navigation Drawer */}
+                {mobileMenuOpen && (
+                    <nav className="border-t border-slate-800/70 bg-[#060913]/95 px-4 py-3 md:hidden">
+                        <div className="grid gap-1.5 text-sm">
+                            <Link
+                                href="/shop"
+                                onClick={() => setMobileMenuOpen(false)}
+                                className="rounded-xl px-3 py-2 font-medium text-slate-200 hover:bg-slate-800/70"
+                            >
+                                Katalog Alat
+                            </Link>
+                            <Link
+                                href="/paket-semester"
+                                onClick={() => setMobileMenuOpen(false)}
+                                className="rounded-xl bg-sky-500/10 px-3 py-2 font-semibold text-sky-300 hover:bg-sky-500/20"
+                            >
+                                Paket Wajib Semester 1–7
+                            </Link>
+                            <Link
+                                href="/cara-po"
+                                onClick={() => setMobileMenuOpen(false)}
+                                className="rounded-xl px-3 py-2 font-medium text-slate-200 hover:bg-slate-800/70"
+                            >
+                                Cara PO &amp; FAQ
+                            </Link>
+                            <Link
+                                href="/track"
+                                onClick={() => setMobileMenuOpen(false)}
+                                className="rounded-xl px-3 py-2 font-medium text-slate-200 hover:bg-slate-800/70"
+                            >
+                                Lacak Pesanan
+                            </Link>
+                            {authUser && (
+                                <Link
+                                    href="/orders"
+                                    onClick={() => setMobileMenuOpen(false)}
+                                    className="rounded-xl px-3 py-2 font-medium text-slate-200 hover:bg-slate-800/70"
+                                >
+                                    Pesanan Saya
+                                </Link>
+                            )}
+                        </div>
+                    </nav>
                 )}
             </header>
 

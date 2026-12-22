@@ -1,6 +1,6 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
-import { Image as ImageIcon, Plus, Search, X } from 'lucide-react';
-import { useState } from 'react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { Download, Image as ImageIcon, Plus, Search, Upload, X } from 'lucide-react';
+import { useRef, useState } from 'react';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Card } from '@/Components/ui/card';
@@ -14,13 +14,40 @@ interface AdminProduct extends ProductCardItem {
 
 interface Props {
     products: Paginated<AdminProduct>;
-    filters: { cari: string; semester: string; pengadaan: string };
+    filters: { cari: string; semester: string; pengadaan: string; audit?: string };
 }
+
+const AUDIT_OPTIONS = [
+    { value: '', label: 'Semua Produk' },
+    { value: 'no_image', label: 'Belum Ada Foto' },
+    { value: 'default_price', label: 'Harga Default (Rp 500rb / 0)' },
+    { value: 'missing_detail', label: 'Merek / Spesifikasi / Deskripsi Kosong' },
+];
 
 export default function Products({ products, filters }: Props) {
     const [cari, setCari] = useState(filters.cari);
     const [modalOpen, setModalOpen] = useState(false);
     const [editing, setEditing] = useState<AdminProduct | null>(null);
+    const [importing, setImporting] = useState(false);
+    const csvInputRef = useRef<HTMLInputElement | null>(null);
+    const flash = (usePage().props as { flash?: { import_summary?: string | null } })?.flash;
+
+    const handleCsvImport = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        setImporting(true);
+        router.post(
+            '/admin/products/import-csv',
+            { csv_file: file },
+            {
+                forceFormData: true,
+                onFinish: () => {
+                    setImporting(false);
+                    if (csvInputRef.current) csvInputRef.current.value = '';
+                },
+            }
+        );
+    };
 
     const { data, setData, post, processing, reset } = useForm<{
         _method?: string;
@@ -146,10 +173,61 @@ export default function Products({ products, filters }: Props) {
                     </Button>
                 </form>
 
-                <Button onClick={openCreate}>
-                    <Plus className="h-4 w-4" /> Tambah Alat
-                </Button>
+                <div className="flex flex-wrap items-center gap-2">
+                    <a
+                        href="/admin/products/export-csv"
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/25"
+                    >
+                        <Download className="h-3.5 w-3.5" />
+                        Export SKU (CSV)
+                    </a>
+                    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-sky-500/40 bg-sky-500/15 px-3 py-2 text-xs font-semibold text-sky-300 transition hover:bg-sky-500/25">
+                        <Upload className="h-3.5 w-3.5" />
+                        {importing ? 'Mengimpor...' : 'Import CSV'}
+                        <input
+                            ref={csvInputRef}
+                            type="file"
+                            accept=".csv,text/csv"
+                            className="hidden"
+                            disabled={importing}
+                            onChange={handleCsvImport}
+                        />
+                    </label>
+                    <Button onClick={openCreate}>
+                        <Plus className="h-4 w-4" /> Tambah Alat
+                    </Button>
+                </div>
             </div>
+
+            {/* Audit Data Quick Filters */}
+            <div className="mb-5 flex flex-wrap items-center gap-2">
+                <span className="text-xs font-semibold text-slate-400">Audit Data:</span>
+                {AUDIT_OPTIONS.map((opt) => {
+                    const active = (filters.audit || '') === opt.value;
+                    return (
+                        <Button
+                            key={opt.value}
+                            size="sm"
+                            variant={active ? 'default' : 'secondary'}
+                            onClick={() =>
+                                router.get('/admin/products', {
+                                    ...filters,
+                                    cari,
+                                    audit: opt.value,
+                                })
+                            }
+                        >
+                            {opt.label}
+                        </Button>
+                    );
+                })}
+            </div>
+
+            {flash?.import_summary && (
+                <div className="mb-5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-sm font-semibold text-emerald-300">
+                    {flash.import_summary}
+                </div>
+            )}
 
             <Card className="p-5">
                 <div className="overflow-x-auto">

@@ -15,6 +15,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AdminController extends Controller
 {
@@ -145,6 +146,7 @@ class AdminController extends Controller
         $search = trim((string) $request->query('cari', ''));
         $semester = trim((string) $request->query('semester', ''));
         $pengadaan = trim((string) $request->query('pengadaan', ''));
+        $audit = trim((string) $request->query('audit', ''));
 
         $query = Product::with('inventory');
 
@@ -160,11 +162,36 @@ class AdminController extends Controller
         if ($pengadaan !== '') {
             $query->whereHas('inventory', fn ($i) => $i->where('sistem_pengadaan', $pengadaan));
         }
+        if ($audit === 'no_image') {
+            $query->where(function ($q) {
+                $q->whereDoesntHave('inventory')
+                    ->orWhereHas('inventory', function ($i) {
+                        $i->whereNull('tautan_gambar')
+                            ->orWhere('tautan_gambar', '')
+                            ->orWhere('tautan_gambar', '-')
+                            ->orWhere('tautan_gambar', 'like', '%drive.google.com/drive/folders%');
+                    });
+            });
+        } elseif ($audit === 'default_price') {
+            $query->where(fn ($q) => $q->where('harga', 500000)->orWhere('harga', '<=', 0));
+        } elseif ($audit === 'missing_detail') {
+            $query->where(function ($q) {
+                $q->whereNull('deskripsi')
+                    ->orWhere('deskripsi', '')
+                    ->orWhereHas('inventory', function ($i) {
+                        $i->whereNull('merek')
+                            ->orWhere('merek', '')
+                            ->orWhereNull('spesifikasi')
+                            ->orWhere('spesifikasi', '');
+                    });
+            });
+        }
 
         $products = $query->orderByDesc('id')->paginate(25)->withQueryString();
         $products->through(fn (Product $p) => [
             ...$p->toCardArray(config('app.legacy_cdn_url')),
             'status' => $p->status,
+            'harga_beli' => (float) ($p->inventory?->harga_beli ?? 0),
             'raw_tautan_gambar' => $p->inventory?->tautan_gambar ?? '',
             'stok_minimum' => $p->inventory?->stok_minimum ?? 0,
             'target_stok' => $p->inventory?->target_stok ?? 0,
@@ -176,8 +203,164 @@ class AdminController extends Controller
                 'cari' => $search,
                 'semester' => $semester,
                 'pengadaan' => $pengadaan,
+                'audit' => $audit,
             ],
         ]);
+    }
+
+    public function exportProductsCsv(): StreamedResponse
+    {
+        $products = Product::with('inventory')->orderBy('kode')->get();
+        $filename = 'molaris-sku-' . date('Ymd-His') . '.csv';
+
+        return response()->streamDownload(function () use ($products) {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+
+            fputcsv($out, [
+                'kode_sku',
+                'nama',
+                'harga',
+                'harga_beli',
+                'merek',
+                'spesifikasi',
+                'fungsi_singkat',
+                'semester',
+                'sistem_pengadaan',
+                'kondisi',
+                'prioritas_kebutuhan',
+                'estimasi_lead_time_hari',
+                'stok',
+                'status',
+                'tags',
+                'deskripsi',
+            ]);
+
+            foreach ($products as $p) {
+                $inv = $p->inventory;
+                fputcsv($out, [
+                    $p->kode,
+                    $p->nama,
+                    $p->harga,
+                    (float) ($inv?->harga_beli ?? 0),
+                    $inv?->merek ?? '',
+                    $inv?->spesifikasi ?? '',
+                    $inv?->fungsi_singkat ?? '',
+                    $inv?->semester ?? '',
+                    $inv?->sistem_pengadaan ?? 'po_jit',
+                    $inv?->kondisi ?? 'Baru',
+                    $inv?->prioritas_kebutuhan ?? 'Perlu',
+                    (int) ($inv?->estimasi_lead_time_hari ?? $p->pohari),
+                    $p->stok,
+                    $p->status,
+                    $inv?->tags ?? '',
+                    $p->deskripsi ?? '',
+                ]);
+            }
+
+            fclose($out);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
+
+    public function importProductsCsv(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'csv_file' => ['required', 'file', 'mimes:csv,txt', 'max:5120'],
+        ]);
+
+        $path = $request->file('csv_file')->getRealPath();
+        $lines = file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+        if (! $lines || count($lines) < 2) {
+            return back()->with('import_summary', 'File CSV kosong atau tidak memiliki data.');
+        }
+
+        $firstLine = preg_replace('/^\xEF\xBB\xBF/', '', $lines[0]) ?? $lines[0];
+        $delimiter = substr_count($firstLine, ';') > substr_count($firstLine, ',') ? ';' : ',';
+
+        $headers = array_map(
+            fn ($h) => strtolower(trim((string) $h)),
+            str_getcsv($firstLine, $delimiter)
+        );
+
+        $updated = 0;
+        $skipped = 0;
+        $now = now()->format('Y-m-d H:i:s');
+
+        DB::transaction(function () use ($lines, $headers, $delimiter, $now, &$updated, &$skipped) {
+            for ($i = 1; $i < count($lines); $i++) {
+                $cols = str_getcsv($lines[$i], $delimiter);
+                if (count($cols) < 2) {
+                    $skipped++;
+                    continue;
+                }
+
+                $row = [];
+                foreach ($headers as $idx => $key) {
+                    if ($key !== '') {
+                        $row[$key] = isset($cols[$idx]) ? trim((string) $cols[$idx]) : '';
+                    }
+                }
+
+                $sku = $row['kode_sku'] ?? '';
+                if ($sku === '') {
+                    $skipped++;
+                    continue;
+                }
+
+                $product = Product::with('inventory')->where('kode', $sku)->first();
+                if (! $product) {
+                    $skipped++;
+                    continue;
+                }
+
+                $prodUpdate = ['tglupdate' => $now];
+                if (isset($row['nama']) && $row['nama'] !== '') {
+                    $prodUpdate['nama'] = $row['nama'];
+                }
+                if (isset($row['harga']) && is_numeric($row['harga'])) {
+                    $prodUpdate['harga'] = max(0, (int) $row['harga']);
+                }
+                if (isset($row['stok']) && is_numeric($row['stok'])) {
+                    $prodUpdate['stok'] = max(0, (int) $row['stok']);
+                }
+                if (isset($row['status']) && in_array($row['status'], ['0', '1'], true)) {
+                    $prodUpdate['status'] = (int) $row['status'];
+                }
+                if (array_key_exists('deskripsi', $row)) {
+                    $prodUpdate['deskripsi'] = $row['deskripsi'];
+                }
+
+                $invUpdate = [];
+                foreach (['merek', 'spesifikasi', 'fungsi_singkat', 'semester', 'kondisi', 'prioritas_kebutuhan', 'tags'] as $f) {
+                    if (array_key_exists($f, $row)) {
+                        $invUpdate[$f] = $row[$f];
+                    }
+                }
+                if (isset($row['harga_beli']) && is_numeric($row['harga_beli'])) {
+                    $invUpdate['harga_beli'] = max(0, (float) $row['harga_beli']);
+                }
+                if (isset($row['sistem_pengadaan']) && in_array($row['sistem_pengadaan'], ['po_jit', 'preloved', 'ready_stock', 'contingent'], true)) {
+                    $invUpdate['sistem_pengadaan'] = $row['sistem_pengadaan'];
+                }
+                if (isset($row['estimasi_lead_time_hari']) && is_numeric($row['estimasi_lead_time_hari'])) {
+                    $lead = max(0, (int) $row['estimasi_lead_time_hari']);
+                    $invUpdate['estimasi_lead_time_hari'] = $lead;
+                    $prodUpdate['pohari'] = $lead;
+                    $prodUpdate['preorder'] = ($lead > 0 || ($invUpdate['sistem_pengadaan'] ?? $product->inventory?->sistem_pengadaan) === 'po_jit') ? 1 : 0;
+                }
+
+                DB::table('blw_produk')->where('id', $product->id)->update($prodUpdate);
+                if ($invUpdate !== []) {
+                    DB::table('blw_produk_inventory')->where('idproduk', $product->id)->update($invUpdate);
+                }
+
+                $updated++;
+            }
+        });
+
+        return back()->with('import_summary', "Import selesai: {$updated} SKU diperbarui, {$skipped} baris dilewati.");
     }
 
     public function storeProduct(Request $request, ImageService $images): RedirectResponse
