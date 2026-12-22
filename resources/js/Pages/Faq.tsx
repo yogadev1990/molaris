@@ -66,6 +66,22 @@ const FAQS = [
 ];
 
 export default function Faq({ store, cartCount, cartItems }: Props) {
+    const poMin = store.po_min_hari || 7;
+    const poMax = Math.max(poMin, store.po_max_hari || 14);
+
+    const faqs = FAQS.map((item, idx) => {
+        if (idx === 0) {
+            return {
+                ...item,
+                a: `Rata-rata estimasi kedatangan adalah ${poMin}–${poMax} hari kerja (tergantung lead time masing-masing alat dan jadwal cut-off batch PO ke supplier utama). Estimasi spesifik selalu ditampilkan di halaman detail tiap produk.`,
+            };
+        }
+        if (idx === 3 && store.return_policy) {
+            return { ...item, a: store.return_policy };
+        }
+        return item;
+    });
+
     return (
         <StoreLayout store={store} cartCount={cartCount} cartItems={cartItems}>
             <Head title={`Cara PO & FAQ — ${store.nama}`} />
@@ -110,7 +126,7 @@ export default function Faq({ store, cartCount, cartItems }: Props) {
                     <h2 className="font-display text-xl font-bold text-white">
                         Pertanyaan yang Sering Diajukan
                     </h2>
-                    {FAQS.map((item) => (
+                    {faqs.map((item) => (
                         <Card key={item.q} className="p-5">
                             <h3 className="font-display text-base font-semibold text-white">
                                 {item.q}

@@ -35,6 +35,7 @@ export default function StoreLayout({
     children,
 }: Props) {
     const [search, setSearch] = useState(initialSearch);
+    const [searchOpen, setSearchOpen] = useState(false);
     const [cartOpen, setCartOpen] = useState(false);
     const [toastProduct, setToastProduct] = useState<string | null>(null);
     const pageProps = usePage().props as {
@@ -55,6 +56,7 @@ export default function StoreLayout({
 
     const handleSearch = (e: React.FormEvent) => {
         e.preventDefault();
+        setSearchOpen(false);
         router.get('/shop', { cari: search });
     };
 
@@ -80,55 +82,47 @@ export default function StoreLayout({
                         <BrandLogo heightClass="h-10" />
                     </Link>
 
-                    <form onSubmit={handleSearch} className="hidden flex-1 max-w-xl md:flex">
-                        <div className="flex w-full items-center rounded-full border border-slate-700/80 bg-slate-900/90 p-1 shadow-inner focus-within:border-sky-400/70">
-                            <input
-                                type="text"
-                                value={search}
-                                onChange={(e) => setSearch(e.target.value)}
-                                placeholder="Cari alat praktikum, kode SKU, atau semester..."
-                                className="w-full border-0 bg-transparent px-4 py-1.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-0"
-                            />
-                            <Button type="submit" size="sm" className="rounded-full px-4">
-                                <Search className="h-4 w-4" />
-                            </Button>
-                        </div>
-                    </form>
-
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1.5 sm:gap-2">
                         <Link
                             href="/shop"
-                            className="hidden items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800/70 hover:text-white sm:inline-flex"
+                            className="hidden items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800/70 hover:text-white sm:inline-flex"
                         >
                             <Rocket className="h-4 w-4 text-sky-400" />
                             Katalog
                         </Link>
                         <Link
                             href="/paket-semester"
-                            className="hidden items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium text-sky-300 hover:bg-sky-500/15 hover:text-white sm:inline-flex"
+                            className="hidden items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-medium text-sky-300 hover:bg-sky-500/15 hover:text-white sm:inline-flex"
                         >
                             Paket Semester
                         </Link>
                         <Link
-                            href="/preorder"
-                            className="hidden items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800/70 hover:text-white sm:inline-flex"
-                        >
-                            <Clock className="h-4 w-4 text-amber-400" />
-                            Pre-Order
-                        </Link>
-                        <Link
                             href="/cara-po"
-                            className="hidden items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800/70 hover:text-white lg:inline-flex"
+                            className="hidden items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800/70 hover:text-white lg:inline-flex"
                         >
                             <HelpCircle className="h-4 w-4 text-sky-400" />
                             Cara PO &amp; FAQ
                         </Link>
                         <Link
                             href="/track"
-                            className="hidden items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800/70 hover:text-white md:inline-flex"
+                            className="hidden items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800/70 hover:text-white md:inline-flex"
                         >
                             Lacak Pesanan
                         </Link>
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            type="button"
+                            onClick={() => setSearchOpen((prev) => !prev)}
+                            title="Cari Alat"
+                            className="rounded-full px-2.5"
+                        >
+                            {searchOpen ? (
+                                <X className="h-4 w-4 text-slate-300" />
+                            ) : (
+                                <Search className="h-4 w-4 text-sky-400" />
+                            )}
+                        </Button>
                         <Button
                             variant="secondary"
                             size="sm"
@@ -169,6 +163,28 @@ export default function StoreLayout({
                         )}
                     </div>
                 </div>
+
+                {/* Expandable Search Bar */}
+                {searchOpen && (
+                    <div className="border-t border-slate-800/70 bg-[#060913]/95 px-4 py-3 sm:px-6">
+                        <form onSubmit={handleSearch} className="mx-auto flex max-w-3xl items-center gap-2">
+                            <div className="flex w-full items-center rounded-full border border-slate-700/80 bg-slate-900/90 p-1 shadow-inner focus-within:border-sky-400/70">
+                                <input
+                                    type="text"
+                                    autoFocus
+                                    value={search}
+                                    onChange={(e) => setSearch(e.target.value)}
+                                    placeholder="Cari alat praktikum, kode SKU, atau semester..."
+                                    className="w-full border-0 bg-transparent px-4 py-1.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-0"
+                                />
+                                <Button type="submit" size="sm" className="rounded-full px-4">
+                                    <Search className="h-4 w-4" />
+                                    <span className="ml-1.5 hidden sm:inline">Cari</span>
+                                </Button>
+                            </div>
+                        </form>
+                    </div>
+                )}
             </header>
 
             <main className="flex-1">{children}</main>

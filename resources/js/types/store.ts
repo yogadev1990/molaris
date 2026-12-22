@@ -14,6 +14,14 @@ export interface StoreInfo {
     meta_theme_color?: string;
     twitter_card?: string;
     meta_image_url?: string | null;
+    hero_badge?: string;
+    hero_title?: string;
+    hero_subtitle?: string;
+    po_min_hari?: number;
+    po_max_hari?: number;
+    po_note?: string;
+    ready_stock_note?: string;
+    return_policy?: string;
 }
 
 export interface ProductCardItem {

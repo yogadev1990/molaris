@@ -48,6 +48,14 @@ class Setting extends Model
             'meta_theme_color' => $rows['meta_theme_color'] ?? '#060913',
             'twitter_card' => $rows['twitter_card'] ?? 'summary_large_image',
             'meta_image_url' => self::resolveBrandAssetUrl($rows['meta_image'] ?? ''),
+            'hero_badge' => $rows['hero_badge'] ?? (($rows['nama'] ?? 'Molaris') . ' • Dental Supply & Skill Lab'),
+            'hero_title' => $rows['hero_title'] ?? 'Penyedia Alat Praktikum Kedokteran Gigi',
+            'hero_subtitle' => $rows['hero_subtitle'] ?? 'Terbaik di Palembang. Semua kebutuhan alat & bahan praktikum mahasiswa kedokteran gigi tersusun rapi dalam satu tempat. Bebas pusing, liburan aman!',
+            'po_min_hari' => max(1, (int) ($rows['po_min_hari'] ?? 7)),
+            'po_max_hari' => max(1, (int) ($rows['po_max_hari'] ?? 14)),
+            'po_note' => $rows['po_note'] ?? 'Pesanan diproses dalam batch PO ke supplier utama, lalu didistribusikan sesuai antrean order lunas.',
+            'ready_stock_note' => $rows['ready_stock_note'] ?? 'Pengiriman diproses 1–2 hari kerja setelah pembayaran.',
+            'return_policy' => $rows['return_policy'] ?? 'Pesanan yang belum masuk proses batch PO supplier dapat dibatalkan dengan menghubungi admin via WhatsApp. Jika barang yang diterima cacat produksi, rusak, atau tidak sesuai pesanan, tersedia garansi tukar unit/retur maksimal 2x24 jam setelah barang diterima (sertakan video unboxing).',
         ];
     }
 }

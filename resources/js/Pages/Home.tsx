@@ -34,19 +34,14 @@ export default function Home({
                     <div className="lg:col-span-7">
                         <Badge className="mb-4 px-3 py-1 text-xs uppercase tracking-wider">
                             <Sparkles className="h-3.5 w-3.5" />
-                            {store.nama} &bull; Dental Supply &amp; Skill Lab
+                            {store.hero_badge || `${store.nama} • Dental Supply & Skill Lab`}
                         </Badge>
                         <h1 className="font-display text-3xl font-bold leading-tight text-white sm:text-5xl">
-                            Penyedia{' '}
-                            <span className="bg-gradient-to-r from-sky-400 to-indigo-400 bg-clip-text text-transparent">
-                                Alat Praktikum
-                            </span>{' '}
-                            Kedokteran Gigi
+                            {store.hero_title || 'Penyedia Alat Praktikum Kedokteran Gigi'}
                         </h1>
                         <p className="mt-4 max-w-2xl text-base leading-relaxed text-slate-400">
-                            Terbaik di Palembang. 
-                            Semua kebutuhan alat &amp; bahan praktikum mahasiswa kedokteran gigi
-                            tersusun rapi dalam satu tempat. Bebas pusing, liburan aman!
+                            {store.hero_subtitle ||
+                                'Terbaik di Palembang. Semua kebutuhan alat & bahan praktikum mahasiswa kedokteran gigi tersusun rapi dalam satu tempat. Bebas pusing, liburan aman!'}
                         </p>
 
                         <div className="mt-6 flex flex-wrap gap-2.5">

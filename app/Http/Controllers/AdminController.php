@@ -353,12 +353,35 @@ class AdminController extends Controller
             'email' => ['nullable', 'email', 'max:120'],
             'alamat' => ['nullable', 'string', 'max:255'],
             'instagram' => ['nullable', 'string', 'max:120'],
+            'hero_badge' => ['nullable', 'string', 'max:160'],
+            'hero_title' => ['nullable', 'string', 'max:200'],
+            'hero_subtitle' => ['nullable', 'string', 'max:500'],
+            'po_min_hari' => ['nullable', 'integer', 'min:1', 'max:90'],
+            'po_max_hari' => ['nullable', 'integer', 'min:1', 'max:120'],
+            'po_note' => ['nullable', 'string', 'max:500'],
+            'ready_stock_note' => ['nullable', 'string', 'max:500'],
+            'return_policy' => ['nullable', 'string', 'max:1000'],
             'logo' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp,svg', 'max:2048'],
             'favicon' => ['nullable', 'image', 'mimes:png,ico,webp', 'max:1024'],
         ]);
 
         $now = now()->format('Y-m-d H:i:s');
-        $textFields = ['nama', 'slogan', 'wasap', 'email', 'alamat', 'instagram'];
+        $textFields = [
+            'nama',
+            'slogan',
+            'wasap',
+            'email',
+            'alamat',
+            'instagram',
+            'hero_badge',
+            'hero_title',
+            'hero_subtitle',
+            'po_min_hari',
+            'po_max_hari',
+            'po_note',
+            'ready_stock_note',
+            'return_policy',
+        ];
 
         foreach ($textFields as $field) {
             DB::table('blw_setting')->updateOrInsert(

@@ -16,12 +16,12 @@ interface Props {
     related: ProductCardItem[];
 }
 
-function formatEtaRange(days: number): string {
+function formatEtaRange(minDays: number, maxDays: number): string {
     const fmt = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
     const start = new Date();
-    start.setDate(start.getDate() + days);
+    start.setDate(start.getDate() + minDays);
     const end = new Date();
-    end.setDate(end.getDate() + days + 3);
+    end.setDate(end.getDate() + Math.max(minDays, maxDays));
     return `${fmt.format(start)} – ${fmt.format(end)}`;
 }
 
@@ -35,7 +35,10 @@ export default function ProductDetail({
     const [qty, setQty] = useState(1);
     const [adding, setAdding] = useState(false);
     const isPo = product.preorder || product.sistem_pengadaan === 'po_jit' || product.estimasi_lead_time_hari > 0;
-    const leadDays = product.estimasi_lead_time_hari > 0 ? product.estimasi_lead_time_hari : 7;
+    const defaultMin = store.po_min_hari || 7;
+    const defaultMax = Math.max(defaultMin, store.po_max_hari || 14);
+    const minLeadDays = product.estimasi_lead_time_hari > 0 ? product.estimasi_lead_time_hari : defaultMin;
+    const maxLeadDays = product.estimasi_lead_time_hari > 0 ? product.estimasi_lead_time_hari + 3 : defaultMax;
 
     const addToCart = () => {
         setAdding(true);
@@ -107,15 +110,19 @@ export default function ProductDetail({
                                             <div className="font-semibold text-amber-200">
                                                 Estimasi Kedatangan PO:{' '}
                                                 {product.estimasi_lead_time_hari > 0
-                                                    ? `${product.estimasi_lead_time_hari} hari`
-                                                    : '±7–14 hari (sesuai batch supplier)'}
+                                                    ? `${minLeadDays}–${maxLeadDays} hari`
+                                                    : `±${minLeadDays}–${maxLeadDays} hari (sesuai batch supplier)`}
                                             </div>
                                             <div className="flex items-center gap-1.5 text-xs text-amber-100/90">
                                                 <CalendarCheck2 className="h-3.5 w-3.5 text-amber-300" />
-                                                Perkiraan barang tiba: <span className="font-semibold">{formatEtaRange(leadDays)}</span>
+                                                Perkiraan barang tiba:{' '}
+                                                <span className="font-semibold">
+                                                    {formatEtaRange(minLeadDays, maxLeadDays)}
+                                                </span>
                                             </div>
                                             <p className="text-xs leading-relaxed text-amber-100/75">
-                                                Pesanan diproses dalam batch PO ke supplier utama, lalu didistribusikan sesuai antrean order lunas.
+                                                {store.po_note ||
+                                                    'Pesanan diproses dalam batch PO ke supplier utama, lalu didistribusikan sesuai antrean order lunas.'}
                                             </p>
                                         </div>
                                     </div>
@@ -128,7 +135,9 @@ export default function ProductDetail({
                                             Ready Stock — Siap Kirim
                                         </div>
                                         <p className="text-xs text-emerald-100/80">
-                                            Stok tersedia ({product.stok} pcs). Pengiriman diproses 1–2 hari kerja setelah pembayaran.
+                                            Stok tersedia ({product.stok} pcs).{' '}
+                                            {store.ready_stock_note ||
+                                                'Pengiriman diproses 1–2 hari kerja setelah pembayaran.'}
                                         </p>
                                     </div>
                                 </div>
