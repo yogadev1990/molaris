@@ -78,6 +78,13 @@ export default function StoreLayout({
 
     return (
         <div className="flex min-h-screen flex-col">
+            {/* Slim Announcement Bar */}
+            {store.announcement_bar && store.announcement_bar.trim() !== '' && (
+                <div className="border-b border-sky-500/20 bg-gradient-to-r from-sky-500/15 via-indigo-500/15 to-sky-500/15 px-4 py-1.5 text-center text-xs font-medium text-sky-200">
+                    {store.announcement_bar}
+                </div>
+            )}
+
             {/* Sticky Glassmorphic Header */}
             <header className="sticky top-0 z-40 border-b border-slate-800/80 bg-[#060913]/85 backdrop-blur-xl">
                 <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">

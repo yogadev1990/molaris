@@ -25,6 +25,31 @@ class StorefrontController extends Controller
         ];
     }
 
+    /**
+     * Return distinct non-generic brand names populated in product inventory.
+     *
+     * @return \Illuminate\Support\Collection<int, string>
+     */
+    private function distinctRealBrands()
+    {
+        try {
+            $ignored = ['-', 'oem', 'standar praktikum', 'standar praktikum / oem', 'tanpa merek', 'non-brand'];
+
+            return ProductInventory::query()
+                ->select('merek')
+                ->whereNotNull('merek')
+                ->where('merek', '!=', '')
+                ->distinct()
+                ->orderBy('merek')
+                ->pluck('merek')
+                ->map(fn ($b) => trim((string) $b))
+                ->filter(fn ($b) => $b !== '' && ! in_array(strtolower($b), $ignored, true))
+                ->values();
+        } catch (\Throwable) {
+            return collect();
+        }
+    }
+
     public function home(): Response
     {
         $featured = Product::with('inventory')
@@ -43,11 +68,14 @@ class StorefrontController extends Controller
             ->pluck('semester')
             ->values();
 
+        $brands = $this->distinctRealBrands();
+
         return Inertia::render('Home', [
             ...$this->sharedProps(),
             'featured' => $featured,
             'totalProducts' => $totalProducts,
             'semesters' => $semesters,
+            'brands' => $brands->count() >= 5 ? $brands : [],
         ]);
     }
 
@@ -57,6 +85,7 @@ class StorefrontController extends Controller
         $semester = trim((string) $request->query('semester', ''));
         $procurement = trim((string) $request->query('pengadaan', ''));
         $priority = trim((string) $request->query('prioritas', ''));
+        $brand = trim((string) $request->query('merek', ''));
 
         $query = Product::with('inventory')->where('status', 1);
 
@@ -65,7 +94,7 @@ class StorefrontController extends Controller
                 $q->where('nama', 'like', "%{$search}%")
                     ->orWhere('kode', 'like', "%{$search}%")
                     ->orWhere('deskripsi', 'like', "%{$search}%")
-                    ->orWhereHas('inventory', fn ($inv) => $inv->where('tags', 'like', "%{$search}%"));
+                    ->orWhereHas('inventory', fn ($inv) => $inv->where('tags', 'like', "%{$search}%")->orWhere('merek', 'like', "%{$search}%"));
             });
         }
 
@@ -81,17 +110,23 @@ class StorefrontController extends Controller
             $query->whereHas('inventory', fn ($inv) => $inv->where('prioritas_kebutuhan', $priority));
         }
 
+        if ($brand !== '') {
+            $query->whereHas('inventory', fn ($inv) => $inv->where('merek', $brand));
+        }
+
         $paginated = $query->orderByDesc('id')->paginate(16)->withQueryString();
         $paginated->through(fn (Product $p) => $p->toCardArray(config('app.legacy_cdn_url')));
 
         return Inertia::render('Shop', [
             ...$this->sharedProps(),
             'products' => $paginated,
+            'brands' => $this->distinctRealBrands(),
             'filters' => [
                 'cari' => $search,
                 'semester' => $semester,
                 'pengadaan' => $procurement,
                 'prioritas' => $priority,
+                'merek' => $brand,
             ],
         ]);
     }

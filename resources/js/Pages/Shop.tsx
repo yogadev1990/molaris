@@ -11,11 +11,13 @@ interface Props {
     cartCount: number;
     cartItems: CartItem[];
     products: Paginated<ProductCardItem>;
+    brands?: string[];
     filters: {
         cari: string;
         semester: string;
         pengadaan: string;
         prioritas: string;
+        merek?: string;
     };
 }
 
@@ -32,6 +34,7 @@ export default function Shop({
     cartCount,
     cartItems,
     products,
+    brands = [],
     filters,
 }: Props) {
     const applyFilter = (patch: Partial<typeof filters>) => {
@@ -62,7 +65,7 @@ export default function Shop({
                             Menampilkan {products.total} produk tersedia
                         </p>
                     </div>
-                    {(filters.cari || filters.semester || filters.pengadaan || filters.prioritas) && (
+                    {(filters.cari || filters.semester || filters.pengadaan || filters.prioritas || filters.merek) && (
                         <Button variant="ghost" size="sm" onClick={resetFilters}>
                             <X className="h-4 w-4" /> Reset Filter
                         </Button>
@@ -71,7 +74,7 @@ export default function Shop({
 
                 {/* Filter Bar */}
                 <Card className="mb-8 p-4">
-                    <div className="grid gap-3 sm:grid-cols-2">
+                    <div className={`grid gap-3 ${brands.length > 0 ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
                         <select
                             value={filters.semester}
                             onChange={(e) => applyFilter({ semester: e.target.value })}
@@ -96,6 +99,21 @@ export default function Shop({
                                 </option>
                             ))}
                         </select>
+
+                        {brands.length > 0 && (
+                            <select
+                                value={filters.merek || ''}
+                                onChange={(e) => applyFilter({ merek: e.target.value })}
+                                className="rounded-xl border border-slate-700 bg-[#060913] px-3 py-2 text-sm text-slate-100 focus:border-sky-400 focus:outline-none"
+                            >
+                                <option value="">Semua Merek</option>
+                                {brands.map((brand) => (
+                                    <option key={brand} value={brand}>
+                                        {brand}
+                                    </option>
+                                ))}
+                            </select>
+                        )}
                     </div>
                 </Card>
 

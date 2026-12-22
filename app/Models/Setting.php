@@ -51,6 +51,7 @@ class Setting extends Model
             'hero_badge' => $rows['hero_badge'] ?? (($rows['nama'] ?? 'Molaris') . ' • Dental Supply & Skill Lab'),
             'hero_title' => $rows['hero_title'] ?? 'Penyedia Alat Praktikum Kedokteran Gigi',
             'hero_subtitle' => $rows['hero_subtitle'] ?? 'Terbaik di Palembang. Semua kebutuhan alat & bahan praktikum mahasiswa kedokteran gigi tersusun rapi dalam satu tempat. Bebas pusing, liburan aman!',
+            'announcement_bar' => $rows['announcement_bar'] ?? 'Batch PO Minggu Ini Tutup Jumat 20.00 WIB • Gratis Antar ke Kampus KG Indralaya',
             'po_min_hari' => max(1, (int) ($rows['po_min_hari'] ?? 7)),
             'po_max_hari' => max(1, (int) ($rows['po_max_hari'] ?? 14)),
             'po_note' => $rows['po_note'] ?? 'Pesanan diproses dalam batch PO ke supplier utama, lalu didistribusikan sesuai antrean order lunas.',

@@ -17,6 +17,7 @@ export interface StoreInfo {
     hero_badge?: string;
     hero_title?: string;
     hero_subtitle?: string;
+    announcement_bar?: string;
     po_min_hari?: number;
     po_max_hari?: number;
     po_note?: string;

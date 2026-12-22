@@ -17,6 +17,7 @@ export default function Settings({ settings }: { settings: StoreInfo }) {
         hero_badge: string;
         hero_title: string;
         hero_subtitle: string;
+        announcement_bar: string;
         po_min_hari: number;
         po_max_hari: number;
         po_note: string;
@@ -35,6 +36,7 @@ export default function Settings({ settings }: { settings: StoreInfo }) {
         hero_badge: settings.hero_badge || '',
         hero_title: settings.hero_title || '',
         hero_subtitle: settings.hero_subtitle || '',
+        announcement_bar: settings.announcement_bar || '',
         po_min_hari: settings.po_min_hari ?? 7,
         po_max_hari: settings.po_max_hari ?? 14,
         po_note: settings.po_note || '',
@@ -203,8 +205,20 @@ export default function Settings({ settings }: { settings: StoreInfo }) {
                     {/* Konten Hero Beranda */}
                     <div className="space-y-4 border-t border-slate-800 pt-5">
                         <h3 className="font-display text-sm font-bold uppercase tracking-wider text-sky-400">
-                            Konten Hero Beranda
+                            Konten Hero &amp; Announcement Bar
                         </h3>
+                        <div>
+                            <label className="mb-1.5 block text-xs font-semibold text-slate-300">
+                                Announcement Bar (Paling Atas — kosongkan untuk sembunyikan)
+                            </label>
+                            <input
+                                type="text"
+                                value={data.announcement_bar}
+                                onChange={(e) => setData('announcement_bar', e.target.value)}
+                                placeholder="Batch PO Minggu Ini Tutup Jumat 20.00 WIB • Gratis Antar ke Kampus KG Indralaya"
+                                className="w-full rounded-xl border border-slate-700 bg-[#060913] px-3.5 py-2.5 text-sm text-white focus:border-sky-400 focus:outline-none"
+                            />
+                        </div>
                         <div>
                             <label className="mb-1.5 block text-xs font-semibold text-slate-300">
                                 Badge Hero
