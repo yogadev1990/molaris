@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\AdminRecapController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\StorefrontController;
@@ -39,6 +40,10 @@ Route::middleware('admin')->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', [AdminController::class, 'dashboard'])->name('dashboard');
     Route::get('/orders', [AdminController::class, 'orders'])->name('orders');
     Route::patch('/orders/{id}/status', [AdminController::class, 'updateOrderStatus'])->name('orders.status');
+    Route::get('/recap', [AdminRecapController::class, 'index'])->name('recap');
+    Route::get('/recap/export-supplier', [AdminRecapController::class, 'exportSupplier'])->name('recap.export-supplier');
+    Route::get('/recap/export-distribution', [AdminRecapController::class, 'exportDistribution'])->name('recap.export-distribution');
+    Route::post('/recap/bulk-status', [AdminRecapController::class, 'bulkUpdateStatus'])->name('recap.bulk-status');
     Route::get('/products', [AdminController::class, 'products'])->name('products');
     Route::post('/products', [AdminController::class, 'storeProduct'])->name('products.store');
     Route::patch('/products/{id}', [AdminController::class, 'updateProduct'])->name('products.update');

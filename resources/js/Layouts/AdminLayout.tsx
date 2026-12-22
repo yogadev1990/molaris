@@ -4,6 +4,7 @@ import {
     LayoutDashboard,
     Package,
     ShoppingBag,
+    ClipboardList,
     Settings,
     Globe,
     ExternalLink,
@@ -19,6 +20,7 @@ interface Props {
 const NAV_ITEMS = [
     { href: '/admin', label: 'Overview', icon: LayoutDashboard },
     { href: '/admin/orders', label: 'Pesanan', icon: ShoppingBag },
+    { href: '/admin/recap', label: 'Rekap & Batch PO', icon: ClipboardList },
     { href: '/admin/products', label: 'Produk & Stok', icon: Package },
     { href: '/admin/seo', label: 'Meta & SEO', icon: Globe },
     { href: '/admin/settings', label: 'Pengaturan', icon: Settings },
@@ -30,7 +32,7 @@ export default function AdminLayout({ title, children }: Props) {
     return (
         <div className="flex min-h-screen bg-[#060913] text-slate-100">
             {/* Sidebar */}
-            <aside className="hidden w-64 shrink-0 flex-col border-r border-slate-800/80 bg-[#080d1a] p-5 md:flex">
+            <aside className="hidden w-64 shrink-0 flex-col border-r border-slate-800/80 bg-[#080d1a] p-5 md:flex print:hidden">
                 <Link href="/admin" className="mb-8 flex items-center gap-2.5">
                     <BrandLogo heightClass="h-9" subtitle="Admin" />
                 </Link>
@@ -81,7 +83,7 @@ export default function AdminLayout({ title, children }: Props) {
 
             {/* Main */}
             <div className="flex min-w-0 flex-1 flex-col">
-                <header className="flex items-center justify-between border-b border-slate-800/80 bg-[#080d1a]/80 px-6 py-4 backdrop-blur-md">
+                <header className="flex items-center justify-between border-b border-slate-800/80 bg-[#080d1a]/80 px-6 py-4 backdrop-blur-md print:hidden">
                     <h1 className="font-display text-lg font-bold text-white sm:text-xl">
                         {title}
                     </h1>
