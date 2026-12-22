@@ -1,5 +1,5 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { Plus, Search, X } from 'lucide-react';
+import { Image as ImageIcon, Plus, Search, X } from 'lucide-react';
 import { useState } from 'react';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
@@ -22,7 +22,22 @@ export default function Products({ products, filters }: Props) {
     const [modalOpen, setModalOpen] = useState(false);
     const [editing, setEditing] = useState<AdminProduct | null>(null);
 
-    const { data, setData, post, patch, processing, reset } = useForm({
+    const { data, setData, post, processing, reset } = useForm<{
+        _method?: string;
+        kode_sku: string;
+        nama: string;
+        harga: number;
+        stok: number;
+        status: number;
+        semester: string;
+        sistem_pengadaan: string;
+        kondisi: string;
+        prioritas_kebutuhan: string;
+        estimasi_lead_time_hari: number;
+        tautan_gambar: string;
+        gambar: File | null;
+        tags: string;
+    }>({
         kode_sku: '',
         nama: '',
         harga: 0,
@@ -34,6 +49,7 @@ export default function Products({ products, filters }: Props) {
         prioritas_kebutuhan: 'Perlu',
         estimasi_lead_time_hari: 7,
         tautan_gambar: '',
+        gambar: null,
         tags: '',
     });
 
@@ -46,6 +62,7 @@ export default function Products({ products, filters }: Props) {
     const openEdit = (p: AdminProduct) => {
         setEditing(p);
         setData({
+            _method: 'patch',
             kode_sku: p.kode_sku,
             nama: p.nama,
             harga: p.harga,
@@ -57,6 +74,7 @@ export default function Products({ products, filters }: Props) {
             prioritas_kebutuhan: p.prioritas_kebutuhan || 'Perlu',
             estimasi_lead_time_hari: p.estimasi_lead_time_hari || 0,
             tautan_gambar: p.raw_tautan_gambar || '',
+            gambar: null,
             tags: p.tags.join(', '),
         });
         setModalOpen(true);
@@ -65,11 +83,13 @@ export default function Products({ products, filters }: Props) {
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
         if (editing) {
-            patch(`/admin/products/${editing.id}`, {
+            post(`/admin/products/${editing.id}`, {
+                forceFormData: true,
                 onSuccess: () => setModalOpen(false),
             });
         } else {
             post('/admin/products', {
+                forceFormData: true,
                 onSuccess: () => setModalOpen(false),
             });
         }
@@ -340,9 +360,31 @@ export default function Products({ products, filters }: Props) {
                                 </div>
                             </div>
 
+                            <div className="space-y-2">
+                                <label className="block text-xs font-semibold text-slate-300">
+                                    Upload Foto Produk (Otomatis WebP)
+                                </label>
+                                <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-slate-700 bg-slate-900/50 px-3 py-2 text-xs text-slate-300 hover:border-sky-400">
+                                    <ImageIcon className="h-4 w-4 text-sky-400" />
+                                    <span className="truncate">
+                                        {data.gambar
+                                            ? data.gambar.name
+                                            : 'Pilih gambar PNG / JPG / WebP...'}
+                                    </span>
+                                    <input
+                                        type="file"
+                                        accept="image/png,image/jpeg,image/webp"
+                                        className="hidden"
+                                        onChange={(e) =>
+                                            setData('gambar', e.target.files?.[0] ?? null)
+                                        }
+                                    />
+                                </label>
+                            </div>
+
                             <div>
                                 <label className="mb-1 block text-xs font-semibold text-slate-300">
-                                    Tautan Gambar (Google Drive / URL)
+                                    Tautan Gambar (Opsional / Path Storage)
                                 </label>
                                 <input
                                     type="text"

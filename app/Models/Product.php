@@ -40,6 +40,9 @@ class Product extends Model
         if ($url === '' || $url === '-') {
             return null;
         }
+        if (str_contains($url, 'drive.google.com/drive/folders/')) {
+            return null;
+        }
         if (preg_match('/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/', $url, $m)) {
             return "https://drive.google.com/thumbnail?id={$m[1]}&sz=w800";
         }

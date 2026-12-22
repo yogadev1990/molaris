@@ -7,6 +7,7 @@ use App\Models\Payment;
 use App\Models\Product;
 use App\Models\ProductInventory;
 use App\Models\Setting;
+use App\Services\ImageService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -179,7 +180,7 @@ class AdminController extends Controller
         ]);
     }
 
-    public function storeProduct(Request $request): RedirectResponse
+    public function storeProduct(Request $request, ImageService $images): RedirectResponse
     {
         $data = $request->validate([
             'kode_sku' => ['required', 'string', 'max:100'],
@@ -193,6 +194,7 @@ class AdminController extends Controller
             'prioritas_kebutuhan' => ['nullable', 'string', 'max:50'],
             'estimasi_lead_time_hari' => ['nullable', 'integer', 'min:0'],
             'tautan_gambar' => ['nullable', 'string', 'max:1000'],
+            'gambar' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:5120'],
             'tags' => ['nullable', 'string', 'max:500'],
             'deskripsi' => ['nullable', 'string'],
         ]);
@@ -201,7 +203,19 @@ class AdminController extends Controller
         $leadTime = (int) ($data['estimasi_lead_time_hari'] ?? 0);
         $isPo = ($data['sistem_pengadaan'] === 'po_jit' || $leadTime > 0) ? 1 : 0;
 
-        DB::transaction(function () use ($data, $now, $leadTime, $isPo) {
+        $imageUrl = (string) ($data['tautan_gambar'] ?? '');
+        if ($request->hasFile('gambar')) {
+            $binary = file_get_contents($request->file('gambar')->getRealPath());
+            if ($binary !== false) {
+                $imageUrl = $images->saveBinaryAsWebp(
+                    $binary,
+                    'products',
+                    Str::slug($data['kode_sku'] ?: $data['nama']) . '-' . time()
+                );
+            }
+        }
+
+        DB::transaction(function () use ($data, $now, $leadTime, $isPo, $imageUrl) {
             $id = DB::table('blw_produk')->insertGetId([
                 'tglbuat' => $now,
                 'tglupdate' => $now,
@@ -239,7 +253,7 @@ class AdminController extends Controller
                 'sistem_pengadaan' => $data['sistem_pengadaan'],
                 'kondisi' => $data['kondisi'],
                 'tags' => $data['tags'] ?? '',
-                'tautan_gambar' => $data['tautan_gambar'] ?? '',
+                'tautan_gambar' => $imageUrl,
                 'prioritas_kebutuhan' => $data['prioritas_kebutuhan'] ?? 'Perlu',
                 'status_stok' => $isPo && $data['stok'] <= 0 ? 'Preorder' : ($data['stok'] > 0 ? 'Aman' : 'Habis'),
                 'estimasi_lead_time_hari' => $leadTime,
@@ -253,7 +267,7 @@ class AdminController extends Controller
         return back();
     }
 
-    public function updateProduct(Request $request, int $id): RedirectResponse
+    public function updateProduct(Request $request, int $id, ImageService $images): RedirectResponse
     {
         $data = $request->validate([
             'nama' => ['required', 'string', 'max:160'],
@@ -266,6 +280,7 @@ class AdminController extends Controller
             'prioritas_kebutuhan' => ['nullable', 'string', 'max:50'],
             'estimasi_lead_time_hari' => ['nullable', 'integer', 'min:0'],
             'tautan_gambar' => ['nullable', 'string', 'max:1000'],
+            'gambar' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:5120'],
             'tags' => ['nullable', 'string', 'max:500'],
         ]);
 
@@ -273,7 +288,19 @@ class AdminController extends Controller
         $leadTime = (int) ($data['estimasi_lead_time_hari'] ?? 0);
         $isPo = ($data['sistem_pengadaan'] === 'po_jit' || $leadTime > 0) ? 1 : 0;
 
-        DB::transaction(function () use ($id, $data, $now, $leadTime, $isPo) {
+        $imageUrl = (string) ($data['tautan_gambar'] ?? '');
+        if ($request->hasFile('gambar')) {
+            $binary = file_get_contents($request->file('gambar')->getRealPath());
+            if ($binary !== false) {
+                $imageUrl = $images->saveBinaryAsWebp(
+                    $binary,
+                    'products',
+                    Str::slug($data['nama']) . '-' . $id . '-' . time()
+                );
+            }
+        }
+
+        DB::transaction(function () use ($id, $data, $now, $leadTime, $isPo, $imageUrl) {
             DB::table('blw_produk')->where('id', $id)->update([
                 'nama' => $data['nama'],
                 'harga' => $data['harga'],
@@ -290,7 +317,7 @@ class AdminController extends Controller
                 'kondisi' => $data['kondisi'],
                 'prioritas_kebutuhan' => $data['prioritas_kebutuhan'] ?? 'Perlu',
                 'estimasi_lead_time_hari' => $leadTime,
-                'tautan_gambar' => $data['tautan_gambar'] ?? '',
+                'tautan_gambar' => $imageUrl,
                 'tags' => $data['tags'] ?? '',
             ]);
         });
