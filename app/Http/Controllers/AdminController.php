@@ -245,6 +245,20 @@ class AdminController extends Controller
         ]);
     }
 
+    public function editProduct(int $id): Response
+    {
+        $product = Product::with('inventory')->findOrFail($id);
+
+        return Inertia::render('Admin/ProductEdit', [
+            'product' => [
+                ...$product->toCardArray(config('app.legacy_cdn_url')),
+                'status' => $product->status,
+                'harga_beli' => (float) ($product->inventory?->harga_beli ?? 0),
+                'raw_tautan_gambar' => $product->inventory?->tautan_gambar ?? '',
+            ],
+        ]);
+    }
+
     public function exportProductsCsv(): StreamedResponse
     {
         $products = Product::with('inventory')->orderBy('kode')->get();

@@ -354,13 +354,11 @@ export default function Products({ products, filters }: Props) {
                                         </Badge>
                                     </td>
                                     <td className="py-3 text-right">
-                                        <Button
-                                            size="sm"
-                                            variant="secondary"
-                                            onClick={() => openEdit(p)}
-                                        >
-                                            Edit
-                                        </Button>
+                                        <Link href={`/admin/products/${p.id}/edit`}>
+                                            <Button size="sm" variant="secondary">
+                                                Edit &amp; Gambar
+                                            </Button>
+                                        </Link>
                                     </td>
                                 </tr>
                             ))}

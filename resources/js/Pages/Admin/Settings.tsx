@@ -23,11 +23,6 @@ export default function Settings({ settings }: { settings: StoreInfo }) {
         po_note: string;
         ready_stock_note: string;
         return_policy: string;
-        wm_enabled: boolean;
-        wm_text: string;
-        wm_position: string;
-        wm_opacity: number;
-        wm_frame_enabled: boolean;
         logo: File | null;
         favicon: File | null;
     }>({
@@ -47,11 +42,6 @@ export default function Settings({ settings }: { settings: StoreInfo }) {
         po_note: settings.po_note || '',
         ready_stock_note: settings.ready_stock_note || '',
         return_policy: settings.return_policy || '',
-        wm_enabled: settings.wm_enabled ?? true,
-        wm_text: settings.wm_text || 'molaris.my.id • Dental Supply',
-        wm_position: settings.wm_position || 'center',
-        wm_opacity: settings.wm_opacity ?? 0.18,
-        wm_frame_enabled: settings.wm_frame_enabled ?? false,
         logo: null,
         favicon: null,
     });
@@ -327,76 +317,6 @@ export default function Settings({ settings }: { settings: StoreInfo }) {
                                 onChange={(e) => setData('return_policy', e.target.value)}
                                 className="w-full rounded-xl border border-slate-700 bg-[#060913] px-3.5 py-2.5 text-sm text-white focus:border-sky-400 focus:outline-none"
                             />
-                        </div>
-                    </div>
-
-                    {/* Template Watermark Foto Produk */}
-                    <div className="space-y-4 border-t border-slate-800 pt-5">
-                        <h3 className="font-display text-sm font-bold uppercase tracking-wider text-indigo-400">
-                            Template Watermark Foto Produk (Canvas)
-                        </h3>
-                        <div className="flex flex-wrap gap-5">
-                            <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-200">
-                                <input
-                                    type="checkbox"
-                                    checked={data.wm_enabled}
-                                    onChange={(e) => setData('wm_enabled', e.target.checked)}
-                                    className="rounded border-slate-600 bg-[#060913]"
-                                />
-                                Aktifkan Watermark Toko
-                            </label>
-                            <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-200">
-                                <input
-                                    type="checkbox"
-                                    checked={data.wm_frame_enabled}
-                                    onChange={(e) => setData('wm_frame_enabled', e.target.checked)}
-                                    className="rounded border-slate-600 bg-[#060913]"
-                                />
-                                Aktifkan Bingkai &amp; Bar Footer Toko
-                            </label>
-                        </div>
-                        <div>
-                            <label className="mb-1.5 block text-xs font-semibold text-slate-300">
-                                Teks Watermark
-                            </label>
-                            <input
-                                type="text"
-                                value={data.wm_text}
-                                onChange={(e) => setData('wm_text', e.target.value)}
-                                placeholder="molaris.my.id • Dental Supply"
-                                className="w-full rounded-xl border border-slate-700 bg-[#060913] px-3.5 py-2.5 text-sm text-white focus:border-sky-400 focus:outline-none"
-                            />
-                        </div>
-                        <div className="grid gap-4 sm:grid-cols-2">
-                            <div>
-                                <label className="mb-1.5 block text-xs font-semibold text-slate-300">
-                                    Posisi Watermark
-                                </label>
-                                <select
-                                    value={data.wm_position}
-                                    onChange={(e) => setData('wm_position', e.target.value)}
-                                    className="w-full rounded-xl border border-slate-700 bg-[#060913] px-3.5 py-2.5 text-sm text-white focus:border-sky-400 focus:outline-none"
-                                >
-                                    <option value="bottom-right">Kanan Bawah</option>
-                                    <option value="bottom-left">Kiri Bawah</option>
-                                    <option value="top-right">Kanan Atas</option>
-                                    <option value="center">Tengah (Diagonal)</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label className="mb-1.5 block text-xs font-semibold text-slate-300">
-                                    Opasitas Teks ({Math.round(data.wm_opacity * 100)}%)
-                                </label>
-                                <input
-                                    type="range"
-                                    min={0.1}
-                                    max={1}
-                                    step={0.05}
-                                    value={data.wm_opacity}
-                                    onChange={(e) => setData('wm_opacity', Number(e.target.value))}
-                                    className="mt-2 w-full accent-sky-400"
-                                />
-                            </div>
                         </div>
                     </div>
 

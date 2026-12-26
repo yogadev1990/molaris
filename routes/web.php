@@ -60,6 +60,7 @@ Route::middleware('admin')->prefix('admin')->name('admin.')->group(function () {
     Route::get('/products/export-csv', [AdminController::class, 'exportProductsCsv'])->name('products.export-csv');
     Route::post('/products/import-csv', [AdminController::class, 'importProductsCsv'])->name('products.import-csv');
     Route::post('/products', [AdminController::class, 'storeProduct'])->name('products.store');
+    Route::get('/products/{id}/edit', [AdminController::class, 'editProduct'])->name('products.edit');
     Route::patch('/products/{id}', [AdminController::class, 'updateProduct'])->name('products.update');
     Route::get('/users', [AdminUserController::class, 'index'])->name('users');
     Route::patch('/users/{id}/role', [AdminUserController::class, 'updateRole'])->name('users.role');
