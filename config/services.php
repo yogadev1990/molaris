@@ -41,4 +41,9 @@ return [
         'base_url' => env('XENDIT_BASE_URL', 'https://api.xendit.co'),
     ],
 
+    'google_search' => [
+        'key' => env('GOOGLE_SEARCH_KEY', ''),
+        'cx' => env('GOOGLE_CX', ''),
+    ],
+
 ];

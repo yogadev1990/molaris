@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Order;
+use App\Models\PoBatch;
 use App\Models\ProductInventory;
 use App\Models\Setting;
 use Illuminate\Contracts\View\View;
@@ -10,6 +11,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -362,5 +364,132 @@ class AdminRecapController extends Controller
             'generatedAt' => now()->format('d M Y, H:i') . ' WIB',
             'docNumber' => 'PO-MOLARIS-' . now()->format('Ymd-His'),
         ]);
+    }
+
+    public function pdfPacking(Request $request): View
+    {
+        $recap = $this->buildRecapData($request);
+        $singleOrderId = (int) $request->query('order_id', 0);
+
+        $rows = $recap['distributionRows'];
+        if ($singleOrderId > 0) {
+            $rows = $rows->where('id', $singleOrderId)->values();
+        }
+
+        return view('reports.client-packing', [
+            'store' => Setting::storeInfo(),
+            'batch' => trim((string) $request->query('batch', '')),
+            'distributionRows' => $rows,
+            'generatedAt' => now()->format('d M Y, H:i') . ' WIB',
+        ]);
+    }
+
+    public function batches(): Response
+    {
+        $batches = PoBatch::query()
+            ->orderByDesc('id')
+            ->paginate(20)
+            ->through(fn (PoBatch $b) => [
+                'id' => $b->id,
+                'batch_code' => $b->batch_code,
+                'label' => $b->label,
+                'dari_tgl' => $b->dari_tgl,
+                'sampai_tgl' => $b->sampai_tgl,
+                'sistem_pengadaan' => $b->sistem_pengadaan,
+                'cutoff_at' => $b->cutoff_at,
+                'eta_supplier' => $b->eta_supplier,
+                'distribusi_mulai' => $b->distribusi_mulai,
+                'total_orders' => $b->total_orders,
+                'total_qty' => $b->total_qty,
+                'total_modal' => $b->total_modal,
+                'total_omzet' => $b->total_omzet,
+                'status' => $b->status,
+                'catatan' => $b->catatan,
+                'created_at' => $b->created_at?->format('Y-m-d H:i') ?? '-',
+            ]);
+
+        return Inertia::render('Admin/Batches', [
+            'batches' => $batches,
+        ]);
+    }
+
+    public function storeBatch(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'label' => ['required', 'string', 'max:180'],
+            'cutoff_at' => ['nullable', 'string', 'max:120'],
+            'eta_supplier' => ['nullable', 'string', 'max:120'],
+            'distribusi_mulai' => ['nullable', 'string', 'max:120'],
+            'catatan' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $recap = $this->buildRecapData($request);
+        $orderIds = $recap['distributionRows']->pluck('id')->all();
+
+        if ($orderIds === []) {
+            return back()->withErrors(['batch' => 'Tidak ada pesanan pada filter saat ini untuk disimpan ke batch.']);
+        }
+
+        $batchCode = 'BATCH-' . date('ymd') . '-' . strtoupper(Str::random(4));
+
+        DB::transaction(function () use ($data, $recap, $orderIds, $batchCode, $request) {
+            $batch = PoBatch::create([
+                'batch_code' => $batchCode,
+                'label' => $data['label'],
+                'dari_tgl' => $recap['filters']['dari'],
+                'sampai_tgl' => $recap['filters']['sampai'],
+                'sistem_pengadaan' => $recap['filters']['pengadaan'],
+                'cutoff_at' => $data['cutoff_at'] ?? null,
+                'eta_supplier' => $data['eta_supplier'] ?? null,
+                'distribusi_mulai' => $data['distribusi_mulai'] ?? null,
+                'total_orders' => count($orderIds),
+                'total_qty' => (int) $recap['supplierRows']->sum('total_qty'),
+                'total_modal' => (float) $recap['supplierRows']->sum('subtotal_beli'),
+                'total_omzet' => (int) $recap['supplierRows']->sum('subtotal_jual'),
+                'status' => 'ordered_to_supplier',
+                'catatan' => $data['catatan'] ?? null,
+                'created_by' => $request->user()?->id,
+            ]);
+
+            $batch->orders()->syncWithoutDetaching($orderIds);
+        });
+
+        return redirect()->route('admin.batches');
+    }
+
+    public function updateBatchStatus(Request $request, int $id): RedirectResponse
+    {
+        $data = $request->validate([
+            'status' => ['required', 'in:draft,ordered_to_supplier,arrived,distributing,completed'],
+            'sync_orders' => ['nullable', 'boolean'],
+        ]);
+
+        $batch = PoBatch::with('orders')->findOrFail($id);
+        $batch->update(['status' => $data['status']]);
+
+        if (! empty($data['sync_orders'])) {
+            $orderStatus = match ($data['status']) {
+                'distributing' => 2,
+                'completed' => 3,
+                default => null,
+            };
+
+            if ($orderStatus !== null) {
+                $now = now()->format('Y-m-d H:i:s');
+                $update = ['status' => $orderStatus, 'tglupdate' => $now];
+                if ($orderStatus === 2) {
+                    $update['kirim'] = $now;
+                } elseif ($orderStatus === 3) {
+                    $update['selesai'] = $now;
+                }
+
+                $orderIds = $batch->orders->pluck('id')->all();
+                if ($orderIds !== []) {
+                    Order::whereIn('id', $orderIds)->update($update);
+                }
+            }
+        }
+
+        return back();
     }
 }

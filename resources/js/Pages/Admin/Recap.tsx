@@ -1,5 +1,6 @@
 import { Head, router } from '@inertiajs/react';
 import {
+    BookmarkPlus,
     Calendar,
     CheckSquare,
     Download,
@@ -131,6 +132,23 @@ export default function Recap({ filters, summary, supplierRows, distributionRows
     const [selectedIds, setSelectedIds] = useState<number[]>([]);
     const [bulkStatus, setBulkStatus] = useState<number>(2);
     const [bulkProcessing, setBulkProcessing] = useState(false);
+    const [savingBatch, setSavingBatch] = useState(false);
+
+    const saveAsBatch = () => {
+        if (distributionRows.length === 0) return;
+        setSavingBatch(true);
+        router.post(
+            `/admin/recap/batches?${exportQuery}`,
+            {
+                label: batchLabel || `Batch ${filters.dari} s/d ${filters.sampai}`,
+                cutoff_at: cutoffInfo,
+                distribusi_mulai: distribusiMulai,
+            },
+            {
+                onFinish: () => setSavingBatch(false),
+            }
+        );
+    };
 
     const applyFilter = (overrides?: Partial<typeof filters>) => {
         router.get(
@@ -471,8 +489,25 @@ export default function Recap({ filters, summary, supplierRows, distributionRows
                         className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/15 px-3.5 py-2 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/25"
                     >
                         <Printer className="h-3.5 w-3.5" />
-                        Cetak / PDF Distributor
+                        PDF Distributor
                     </a>
+                    <a
+                        href={`/admin/recap/pdf-packing?${exportQuery}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-500/40 bg-indigo-500/15 px-3.5 py-2 text-xs font-semibold text-indigo-200 transition hover:bg-indigo-500/25"
+                    >
+                        <Printer className="h-3.5 w-3.5" />
+                        PDF Packing Per Client
+                    </a>
+                    <Button
+                        size="sm"
+                        disabled={savingBatch || distributionRows.length === 0}
+                        onClick={saveAsBatch}
+                    >
+                        <BookmarkPlus className="h-3.5 w-3.5" />
+                        {savingBatch ? 'Menyimpan...' : 'Simpan Batch PO'}
+                    </Button>
                 </div>
             </div>
 
