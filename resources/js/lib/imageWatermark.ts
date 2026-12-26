@@ -54,7 +54,7 @@ export async function renderWatermarkedWebp(
         ctx.drawImage(img, 0, 0, width, height);
 
         if (opts.enabled) {
-            const alpha = Math.min(1, Math.max(0.1, opts.opacity || 0.35));
+            const alpha = Math.min(1, Math.max(0.08, opts.opacity ?? 0.18));
 
             // Optional store frame & bottom brand bar
             if (opts.frameEnabled) {
@@ -72,41 +72,60 @@ export async function renderWatermarkedWebp(
                 ctx.restore();
             }
 
-            // Watermark text
+            // Centered 45-degree Molaris logo watermark (medium size, subtle opacity)
+            let logoDrawn = false;
+            if (opts.logoUrl) {
+                try {
+                    const resolvedLogo =
+                        typeof window !== 'undefined' &&
+                        /^https?:\/\//i.test(opts.logoUrl) &&
+                        !opts.logoUrl.startsWith(window.location.origin)
+                            ? `/admin/products/proxy-image?url=${encodeURIComponent(opts.logoUrl)}`
+                            : opts.logoUrl;
+                    const logoImg = await loadImage(resolvedLogo);
+                    const lw = logoImg.naturalWidth || logoImg.width;
+                    const lh = logoImg.naturalHeight || logoImg.height;
+
+                    if (lw > 0 && lh > 0) {
+                        const targetW = Math.round(Math.min(width, height) * 0.34);
+                        const targetH = Math.max(1, Math.round((lh * targetW) / lw));
+
+                        ctx.save();
+                        ctx.globalAlpha = alpha;
+                        ctx.translate(width / 2, height / 2);
+                        ctx.rotate(-Math.PI / 4);
+                        ctx.drawImage(logoImg, -targetW / 2, -targetH / 2, targetW, targetH);
+                        ctx.restore();
+                        logoDrawn = true;
+                    }
+                } catch {
+                    // Fallback to text watermark if logo fails to load
+                }
+            }
+
+            // Text watermark fallback (or when frame bar is enabled)
             const label = (opts.text || 'molaris.my.id • Dental Supply').trim();
-            if (label) {
+            if (label && (!logoDrawn || opts.frameEnabled)) {
                 const fontSize = Math.max(14, Math.round(Math.min(width, height) * 0.032));
                 ctx.save();
                 ctx.font = `600 ${fontSize}px "Plus Jakarta Sans", system-ui, sans-serif`;
-                ctx.globalAlpha = opts.frameEnabled ? Math.max(0.85, alpha) : alpha;
+                ctx.globalAlpha = opts.frameEnabled ? 0.9 : alpha;
 
-                const padX = Math.round(width * 0.035);
-                const padY = Math.round(height * 0.035);
-
-                if (opts.position === 'center') {
+                if (!logoDrawn && opts.position === 'center') {
                     ctx.translate(width / 2, height / 2);
-                    ctx.rotate(-Math.PI / 10);
+                    ctx.rotate(-Math.PI / 4);
                     ctx.textAlign = 'center';
                     ctx.textBaseline = 'middle';
-                    ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+                    ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
                     ctx.fillText(label, 2, 2);
                     ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
                     ctx.fillText(label, 0, 0);
-                } else {
+                } else if (opts.frameEnabled) {
+                    const padX = Math.round(width * 0.035);
                     ctx.textBaseline = 'middle';
-                    let x = width - padX;
-                    let y = height - Math.max(18, Math.round(height * 0.032));
-                    ctx.textAlign = 'right';
-
-                    if (opts.position === 'bottom-left') {
-                        x = padX;
-                        ctx.textAlign = 'left';
-                    } else if (opts.position === 'top-right') {
-                        y = padY + fontSize / 2;
-                    }
-
-                    ctx.fillStyle = 'rgba(6, 9, 19, 0.75)';
-                    ctx.fillText(label, x + 1, y + 1);
+                    ctx.textAlign = opts.position === 'bottom-left' ? 'left' : 'right';
+                    const x = opts.position === 'bottom-left' ? padX : width - padX;
+                    const y = height - Math.max(18, Math.round(height * 0.032));
                     ctx.fillStyle = '#f8fafc';
                     ctx.fillText(label, x, y);
                 }

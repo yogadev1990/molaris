@@ -59,9 +59,9 @@ class Setting extends Model
             'return_policy' => $rows['return_policy'] ?? 'Pesanan yang belum masuk proses batch PO supplier dapat dibatalkan dengan menghubungi admin via WhatsApp. Jika barang yang diterima cacat produksi, rusak, atau tidak sesuai pesanan, tersedia garansi tukar unit/retur maksimal 2x24 jam setelah barang diterima (sertakan video unboxing).',
             'wm_enabled' => filter_var($rows['wm_enabled'] ?? '1', FILTER_VALIDATE_BOOLEAN),
             'wm_text' => $rows['wm_text'] ?? (($rows['nama'] ?? 'molaris.my.id') . ' • Dental Supply'),
-            'wm_position' => $rows['wm_position'] ?? 'bottom-right',
-            'wm_opacity' => (float) ($rows['wm_opacity'] ?? 0.35),
-            'wm_frame_enabled' => filter_var($rows['wm_frame_enabled'] ?? '1', FILTER_VALIDATE_BOOLEAN),
+            'wm_position' => $rows['wm_position'] ?? 'center',
+            'wm_opacity' => (float) ($rows['wm_opacity'] ?? 0.18),
+            'wm_frame_enabled' => filter_var($rows['wm_frame_enabled'] ?? '0', FILTER_VALIDATE_BOOLEAN),
         ];
     }
 }

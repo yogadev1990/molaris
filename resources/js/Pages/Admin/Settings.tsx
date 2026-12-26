@@ -49,9 +49,9 @@ export default function Settings({ settings }: { settings: StoreInfo }) {
         return_policy: settings.return_policy || '',
         wm_enabled: settings.wm_enabled ?? true,
         wm_text: settings.wm_text || 'molaris.my.id • Dental Supply',
-        wm_position: settings.wm_position || 'bottom-right',
-        wm_opacity: settings.wm_opacity ?? 0.35,
-        wm_frame_enabled: settings.wm_frame_enabled ?? true,
+        wm_position: settings.wm_position || 'center',
+        wm_opacity: settings.wm_opacity ?? 0.18,
+        wm_frame_enabled: settings.wm_frame_enabled ?? false,
         logo: null,
         favicon: null,
     });
