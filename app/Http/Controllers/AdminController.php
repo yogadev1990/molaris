@@ -8,9 +8,12 @@ use App\Models\Product;
 use App\Models\ProductInventory;
 use App\Models\Setting;
 use App\Services\ImageService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -434,6 +437,15 @@ class AdminController extends Controller
                     Str::slug($data['kode_sku'] ?: $data['nama']) . '-' . time()
                 );
             }
+        } elseif ($imageUrl !== '' && preg_match('/^https?:\/\//i', $imageUrl) && ! str_contains($imageUrl, 'drive.google.com/drive/folders/')) {
+            $fetched = $this->fetchRemoteImageBinary($imageUrl);
+            if ($fetched !== null) {
+                $imageUrl = $images->saveBinaryAsWebp(
+                    $fetched,
+                    'products',
+                    Str::slug($data['kode_sku'] ?: $data['nama']) . '-' . time()
+                );
+            }
         }
 
         DB::transaction(function () use ($data, $now, $leadTime, $isPo, $imageUrl) {
@@ -528,6 +540,15 @@ class AdminController extends Controller
                     Str::slug($data['nama']) . '-' . $id . '-' . time()
                 );
             }
+        } elseif ($imageUrl !== '' && preg_match('/^https?:\/\//i', $imageUrl) && ! str_contains($imageUrl, 'drive.google.com/drive/folders/')) {
+            $fetched = $this->fetchRemoteImageBinary($imageUrl);
+            if ($fetched !== null) {
+                $imageUrl = $images->saveBinaryAsWebp(
+                    $fetched,
+                    'products',
+                    Str::slug($data['nama']) . '-' . $id . '-' . time()
+                );
+            }
         }
 
         DB::transaction(function () use ($id, $data, $now, $leadTime, $isPo, $imageUrl) {
@@ -587,6 +608,11 @@ class AdminController extends Controller
             'po_note' => ['nullable', 'string', 'max:500'],
             'ready_stock_note' => ['nullable', 'string', 'max:500'],
             'return_policy' => ['nullable', 'string', 'max:1000'],
+            'wm_enabled' => ['nullable', 'boolean'],
+            'wm_text' => ['nullable', 'string', 'max:120'],
+            'wm_position' => ['nullable', Rule::in(['bottom-right', 'bottom-left', 'top-right', 'center'])],
+            'wm_opacity' => ['nullable', 'numeric', 'min:0.1', 'max:1'],
+            'wm_frame_enabled' => ['nullable', 'boolean'],
             'logo' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp,svg', 'max:2048'],
             'favicon' => ['nullable', 'image', 'mimes:png,ico,webp', 'max:1024'],
         ]);
@@ -608,12 +634,22 @@ class AdminController extends Controller
             'po_note',
             'ready_stock_note',
             'return_policy',
+            'wm_text',
+            'wm_position',
+            'wm_opacity',
         ];
 
         foreach ($textFields as $field) {
             DB::table('blw_setting')->updateOrInsert(
                 ['field' => $field],
                 ['value' => (string) ($data[$field] ?? ''), 'tgl' => $now]
+            );
+        }
+
+        foreach (['wm_enabled', 'wm_frame_enabled'] as $boolField) {
+            DB::table('blw_setting')->updateOrInsert(
+                ['field' => $boolField],
+                ['value' => $request->boolean($boolField) ? '1' : '0', 'tgl' => $now]
             );
         }
 
@@ -683,5 +719,99 @@ class AdminController extends Controller
         }
 
         return back();
+    }
+
+    public function searchProductImages(Request $request): JsonResponse
+    {
+        $query = trim((string) $request->query('q', ''));
+        if ($query === '') {
+            return response()->json(['items' => []]);
+        }
+
+        $key = (string) config('services.google_search.key');
+        $cx = (string) config('services.google_search.cx');
+
+        if ($key === '' || $cx === '') {
+            return response()->json([
+                'message' => 'GOOGLE_SEARCH_KEY / GOOGLE_CX belum dikonfigurasi di .env.',
+                'items' => [],
+            ], 422);
+        }
+
+        try {
+            $res = Http::timeout(15)->get('https://www.googleapis.com/customsearch/v1', [
+                'key' => $key,
+                'cx' => $cx,
+                'q' => $query,
+                'searchType' => 'image',
+                'num' => 8,
+                'safe' => 'active',
+            ]);
+
+            if ($res->failed()) {
+                return response()->json([
+                    'message' => 'Google Search API error: ' . ($res->json('error.message') ?? $res->status()),
+                    'items' => [],
+                ], 502);
+            }
+
+            $items = collect($res->json('items', []))->map(fn ($item) => [
+                'title' => (string) ($item['title'] ?? ''),
+                'link' => (string) ($item['link'] ?? ''),
+                'thumbnail' => (string) ($item['image']['thumbnailLink'] ?? ($item['link'] ?? '')),
+                'context' => (string) ($item['image']['contextLink'] ?? ''),
+            ])->filter(fn ($i) => $i['link'] !== '')->values();
+
+            return response()->json(['items' => $items]);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'message' => 'Gagal menghubungi Google Search: ' . $e->getMessage(),
+                'items' => [],
+            ], 502);
+        }
+    }
+
+    public function proxyProductImage(Request $request): HttpResponse
+    {
+        $url = trim((string) $request->query('url', ''));
+        if (! preg_match('/^https?:\/\//i', $url)) {
+            abort(400, 'URL tidak valid.');
+        }
+
+        $binary = $this->fetchRemoteImageBinary($url);
+        if ($binary === null) {
+            abort(404, 'Gambar tidak dapat diambil.');
+        }
+
+        $finfo = new \finfo(FILEINFO_MIME_TYPE);
+        $mime = $finfo->buffer($binary) ?: 'image/jpeg';
+
+        return response($binary, 200, [
+            'Content-Type' => $mime,
+            'Cache-Control' => 'private, max-age=300',
+        ]);
+    }
+
+    private function fetchRemoteImageBinary(string $url): ?string
+    {
+        try {
+            $res = Http::timeout(20)
+                ->withHeaders(['User-Agent' => 'MolarisImageFetcher/1.0'])
+                ->withOptions(['allow_redirects' => true])
+                ->get($url);
+
+            if ($res->failed()) {
+                return null;
+            }
+
+            $body = $res->body();
+            if ($body === '' || @imagecreatefromstring($body) === false) {
+                return null;
+            }
+
+            return $body;
+        } catch (\Throwable) {
+            return null;
+        }
     }
 }

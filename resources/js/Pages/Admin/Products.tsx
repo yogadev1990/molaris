@@ -1,11 +1,12 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { Download, Image as ImageIcon, Plus, Search, Upload, X } from 'lucide-react';
+import { Download, Globe, Image as ImageIcon, Plus, Search, Sparkles, Upload, X } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Card } from '@/Components/ui/card';
 import AdminLayout from '@/Layouts/AdminLayout';
-import { formatRupiah, Paginated, ProductCardItem } from '@/types/store';
+import { renderWatermarkedWebp } from '@/lib/imageWatermark';
+import { formatRupiah, Paginated, ProductCardItem, StoreInfo } from '@/types/store';
 
 interface AdminProduct extends ProductCardItem {
     status: number;
@@ -31,7 +32,73 @@ export default function Products({ products, filters }: Props) {
     const [editing, setEditing] = useState<AdminProduct | null>(null);
     const [importing, setImporting] = useState(false);
     const csvInputRef = useRef<HTMLInputElement | null>(null);
-    const flash = (usePage().props as { flash?: { import_summary?: string | null } })?.flash;
+    const pageProps = usePage().props as {
+        flash?: { import_summary?: string | null };
+        store?: StoreInfo;
+    };
+    const flash = pageProps?.flash;
+    const store = pageProps?.store;
+
+    const [useWatermark, setUseWatermark] = useState(true);
+    const [imagePreview, setImagePreview] = useState<string | null>(null);
+    const [imgProcessing, setImgProcessing] = useState(false);
+    const [imgError, setImgError] = useState<string | null>(null);
+
+    const [googleQuery, setGoogleQuery] = useState('');
+    const [googleResults, setGoogleResults] = useState<
+        Array<{ title: string; link: string; thumbnail: string; context: string }>
+    >([]);
+    const [searchingImages, setSearchingImages] = useState(false);
+
+    const processImageIntoCanvas = async (source: File | string, baseName: string) => {
+        setImgProcessing(true);
+        setImgError(null);
+        try {
+            const src =
+                typeof source === 'string'
+                    ? `/admin/products/proxy-image?url=${encodeURIComponent(source)}`
+                    : source;
+            const { file, previewUrl } = await renderWatermarkedWebp(
+                src,
+                {
+                    enabled: useWatermark,
+                    text: store?.wm_text || 'molaris.my.id • Dental Supply',
+                    position: store?.wm_position || 'bottom-right',
+                    opacity: store?.wm_opacity ?? 0.35,
+                    frameEnabled: store?.wm_frame_enabled ?? true,
+                    logoUrl: store?.logo_url,
+                },
+                baseName
+            );
+            setData('gambar', file);
+            setImagePreview(previewUrl);
+        } catch (err) {
+            setImgError(err instanceof Error ? err.message : 'Gagal memproses gambar.');
+        } finally {
+            setImgProcessing(false);
+        }
+    };
+
+    const runGoogleImageSearch = async () => {
+        const q = (googleQuery || `${data.nama} ${data.merek} dental`).trim();
+        if (!q) return;
+        setSearchingImages(true);
+        setImgError(null);
+        try {
+            const res = await fetch(`/admin/products/search-images?q=${encodeURIComponent(q)}`);
+            const json = await res.json();
+            if (!res.ok) {
+                setImgError(json.message || 'Gagal mencari gambar.');
+                setGoogleResults([]);
+            } else {
+                setGoogleResults(json.items || []);
+            }
+        } catch {
+            setImgError('Gagal menghubungi server pencarian gambar.');
+        } finally {
+            setSearchingImages(false);
+        }
+    };
 
     const handleCsvImport = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
@@ -92,11 +159,21 @@ export default function Products({ products, filters }: Props) {
     const openCreate = () => {
         setEditing(null);
         reset();
+        setImagePreview(null);
+        setGoogleResults([]);
+        setGoogleQuery('');
+        setImgError(null);
+        setUseWatermark(store?.wm_enabled ?? true);
         setModalOpen(true);
     };
 
     const openEdit = (p: AdminProduct) => {
         setEditing(p);
+        setImagePreview(p.image_url || null);
+        setGoogleResults([]);
+        setGoogleQuery(`${p.nama} ${p.merek || ''} dental`.trim());
+        setImgError(null);
+        setUseWatermark(store?.wm_enabled ?? true);
         setData({
             _method: 'patch',
             kode_sku: p.kode_sku,
@@ -519,38 +596,151 @@ export default function Products({ products, filters }: Props) {
                                 />
                             </div>
 
-                            <div className="space-y-2">
-                                <label className="block text-xs font-semibold text-slate-300">
-                                    Upload Foto Produk (Otomatis WebP)
-                                </label>
+                            <div className="space-y-3 rounded-xl border border-slate-800 bg-[#060913]/70 p-4">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <label className="text-xs font-semibold text-slate-300">
+                                        Foto Produk (Otomatis WebP + Template Watermark)
+                                    </label>
+                                    <label className="flex cursor-pointer items-center gap-1.5 text-xs text-sky-300">
+                                        <input
+                                            type="checkbox"
+                                            checked={useWatermark}
+                                            onChange={(e) => setUseWatermark(e.target.checked)}
+                                            className="rounded border-slate-600 bg-[#060913]"
+                                        />
+                                        <Sparkles className="h-3.5 w-3.5" />
+                                        Terapkan Watermark Toko
+                                    </label>
+                                </div>
+
+                                {imagePreview && (
+                                    <div className="flex items-center gap-3 rounded-xl border border-slate-800 bg-slate-950 p-2.5">
+                                        <img
+                                            src={imagePreview}
+                                            alt="Preview Produk"
+                                            className="h-24 w-24 rounded-lg object-contain bg-white"
+                                        />
+                                        <div className="text-xs text-slate-400">
+                                            {data.gambar
+                                                ? `Siap upload WebP: ${data.gambar.name} (${Math.round(data.gambar.size / 1024)} KB)`
+                                                : 'Foto saat ini (pilih file baru / cari di Google untuk mengganti)'}
+                                        </div>
+                                    </div>
+                                )}
+
                                 <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-slate-700 bg-slate-900/50 px-3 py-2 text-xs text-slate-300 hover:border-sky-400">
                                     <ImageIcon className="h-4 w-4 text-sky-400" />
                                     <span className="truncate">
-                                        {data.gambar
-                                            ? data.gambar.name
-                                            : 'Pilih gambar PNG / JPG / WebP...'}
+                                        {imgProcessing
+                                            ? 'Memproses Canvas WebP...'
+                                            : data.gambar
+                                              ? data.gambar.name
+                                              : 'Upload gambar dari HP/PC (PNG / JPG / WebP)...'}
                                     </span>
                                     <input
                                         type="file"
                                         accept="image/png,image/jpeg,image/webp"
                                         className="hidden"
-                                        onChange={(e) =>
-                                            setData('gambar', e.target.files?.[0] ?? null)
-                                        }
+                                        onChange={(e) => {
+                                            const f = e.target.files?.[0];
+                                            if (f) {
+                                                processImageIntoCanvas(
+                                                    f,
+                                                    data.kode_sku || data.nama || 'product'
+                                                );
+                                            }
+                                        }}
                                     />
                                 </label>
-                            </div>
 
-                            <div>
-                                <label className="mb-1 block text-xs font-semibold text-slate-300">
-                                    Tautan Gambar (Opsional / Path Storage)
-                                </label>
-                                <input
-                                    type="text"
-                                    value={data.tautan_gambar}
-                                    onChange={(e) => setData('tautan_gambar', e.target.value)}
-                                    className="w-full rounded-xl border border-slate-700 bg-[#060913] px-3 py-2 text-sm text-white"
-                                />
+                                {/* Google Image Search */}
+                                <div className="border-t border-slate-800/80 pt-3">
+                                    <label className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-slate-300">
+                                        <Globe className="h-3.5 w-3.5 text-sky-400" />
+                                        Cari Gambar via Google Search API
+                                    </label>
+                                    <div className="flex gap-2">
+                                        <input
+                                            type="text"
+                                            value={googleQuery}
+                                            onChange={(e) => setGoogleQuery(e.target.value)}
+                                            placeholder="Ketik nama alat + merek..."
+                                            className="w-full rounded-xl border border-slate-700 bg-[#060913] px-3 py-2 text-xs text-white focus:border-sky-400 focus:outline-none"
+                                        />
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="secondary"
+                                            disabled={searchingImages}
+                                            onClick={runGoogleImageSearch}
+                                        >
+                                            <Search className="h-3.5 w-3.5" />
+                                            {searchingImages ? 'Mencari...' : 'Cari'}
+                                        </Button>
+                                    </div>
+                                    {googleResults.length > 0 && (
+                                        <div className="mt-2.5 grid grid-cols-4 gap-2">
+                                            {googleResults.map((item, idx) => (
+                                                <button
+                                                    key={idx}
+                                                    type="button"
+                                                    title={item.title}
+                                                    onClick={() => {
+                                                        setData('tautan_gambar', item.link);
+                                                        processImageIntoCanvas(
+                                                            item.link,
+                                                            data.kode_sku || 'product'
+                                                        );
+                                                    }}
+                                                    className="overflow-hidden rounded-lg border border-slate-700 bg-white p-1 transition hover:border-sky-400"
+                                                >
+                                                    <img
+                                                        src={item.thumbnail}
+                                                        alt={item.title}
+                                                        className="h-16 w-full object-contain"
+                                                    />
+                                                </button>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
+
+                                {/* Paste URL Manual */}
+                                <div>
+                                    <label className="mb-1 block text-xs font-semibold text-slate-300">
+                                        Atau Paste URL Gambar / Path Storage
+                                    </label>
+                                    <div className="flex gap-2">
+                                        <input
+                                            type="text"
+                                            value={data.tautan_gambar}
+                                            onChange={(e) => setData('tautan_gambar', e.target.value)}
+                                            placeholder="https://... atau /storage/products/..."
+                                            className="w-full rounded-xl border border-slate-700 bg-[#060913] px-3 py-2 text-xs text-white"
+                                        />
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="outline"
+                                            disabled={
+                                                imgProcessing ||
+                                                !/^https?:\/\//i.test(data.tautan_gambar)
+                                            }
+                                            onClick={() =>
+                                                processImageIntoCanvas(
+                                                    data.tautan_gambar,
+                                                    data.kode_sku || 'product'
+                                                )
+                                            }
+                                        >
+                                            Preview
+                                        </Button>
+                                    </div>
+                                </div>
+
+                                {imgError && (
+                                    <p className="text-xs text-rose-400">{imgError}</p>
+                                )}
                             </div>
 
                             <div>

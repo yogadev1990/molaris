@@ -23,6 +23,11 @@ export interface StoreInfo {
     po_note?: string;
     ready_stock_note?: string;
     return_policy?: string;
+    wm_enabled?: boolean;
+    wm_text?: string;
+    wm_position?: 'bottom-right' | 'bottom-left' | 'top-right' | 'center' | string;
+    wm_opacity?: number;
+    wm_frame_enabled?: boolean;
 }
 
 export interface ProductCardItem {

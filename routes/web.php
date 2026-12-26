@@ -55,6 +55,8 @@ Route::middleware('admin')->prefix('admin')->name('admin.')->group(function () {
     Route::patch('/batches/{id}/status', [AdminRecapController::class, 'updateBatchStatus'])->name('batches.status');
     Route::post('/recap/bulk-status', [AdminRecapController::class, 'bulkUpdateStatus'])->name('recap.bulk-status');
     Route::get('/products', [AdminController::class, 'products'])->name('products');
+    Route::get('/products/search-images', [AdminController::class, 'searchProductImages'])->name('products.search-images');
+    Route::get('/products/proxy-image', [AdminController::class, 'proxyProductImage'])->name('products.proxy-image');
     Route::get('/products/export-csv', [AdminController::class, 'exportProductsCsv'])->name('products.export-csv');
     Route::post('/products/import-csv', [AdminController::class, 'importProductsCsv'])->name('products.import-csv');
     Route::post('/products', [AdminController::class, 'storeProduct'])->name('products.store');
